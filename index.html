@@ -328,6 +328,23 @@
       .masked-pill{font-size:.66rem;font-weight:800;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:2px 7px;white-space:nowrap}
       @media(max-width:640px){.cookie-row{grid-template-columns:1fr auto}.cookie-row .cdom,.cookie-row .cexp{display:none}.cookie-row.head{display:none}}
 
+      /* ---------- Broadcast ---------- */
+      .bc-targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:7px}
+      .bc-job{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:var(--card);margin-bottom:12px}
+      .bc-job-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+      .bc-job-text{font-weight:700;font-size:.92rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+      .bc-job-meta{font-size:.74rem;color:var(--muted);font-weight:600;margin-top:3px}
+      .bc-results{margin-top:11px;display:flex;flex-direction:column;gap:8px}
+      .bc-res{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--card2)}
+      .bc-res .rmeta{flex:1;min-width:0}
+      .bc-res .rnm{font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .bc-res .rtext{font-size:.83rem;line-height:1.55;color:var(--ink2);white-space:pre-wrap;word-break:break-word;margin-top:3px}
+      .bc-st{font-size:.64rem;font-weight:800;border-radius:99px;padding:2px 8px;white-space:nowrap}
+      .bc-st-send{background:var(--amber-soft);color:var(--amber)}
+      .bc-st-api{background:var(--green-soft);color:var(--green)}
+      .bc-st-sim{background:var(--amber-soft);color:var(--amber);border:1px dashed var(--amber)}
+      .bc-st-fail{background:var(--red-soft);color:var(--red)}
+
       /* ---------- Toast & bottom nav ---------- */
       .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:700;font-size:.85rem;border-radius:9px;padding:11px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:90;box-shadow:var(--shadow-lg);max-width:88vw;text-align:center}
       .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -398,6 +415,10 @@
         <button class="side-item nav-btn" data-view="grup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           Grup Chat <span class="cnt" id="sideGroupCount">0</span>
+        </button>
+        <button class="side-item nav-btn" data-view="broadcast">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          Broadcast <span class="cnt" id="sideBcCount">0</span>
         </button>
         <button class="side-item nav-btn" data-view="atur">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -533,6 +554,37 @@
           </div>
         </section>
 
+        <!-- ===== VIEW: BROADCAST ===== -->
+        <section class="view hidden" id="view-broadcast">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="panel panel-pad">
+              <h3>Broadcast Job</h3>
+              <p class="sub">Satu job dikirim ke semua akun yang dipilih, bersamaan — ala Broadcast di Musenatix. Balasan tiap akun muncul di riwayat di bawah dan tersimpan juga di chat akunnya masing-masing.</p>
+              <div class="field">
+                <label for="bcText">Isi job / pesan broadcast</label>
+                <textarea id="bcText" placeholder="cth. Kerjakan riset kompetitor untuk topik ini, lalu ringkas jadi 5 poin tindakan." style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:9px 11px;min-height:92px;resize:vertical"></textarea>
+              </div>
+              <div style="height:14px"></div>
+              <h3>Akun Tujuan</h3>
+              <p class="sub" style="margin-bottom:8px"><span id="bcSelCount">0 akun dipilih</span> · bawaan: semua akun Muse.</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <button class="btn btn-ghost btn-sm" id="bcAllMuse" type="button">Semua Muse</button>
+                <button class="btn btn-ghost btn-sm" id="bcAll" type="button">Semua Akun</button>
+                <button class="btn btn-ghost btn-sm" id="bcNone" type="button">Bersihkan</button>
+              </div>
+              <div class="bc-targets" id="bcTargets"></div>
+              <div style="height:14px"></div>
+              <button class="btn btn-primary btn-block" id="bcSendBtn" type="button">Kirim Broadcast</button>
+              <p class="sub" style="margin-top:10px;margin-bottom:0">Akun dengan API key terisi membalas dari API sungguhan (termasuk endpoint MusangAPI). Akun tanpa API key membalas dengan contoh yang diberi label jelas. Cookie hasil impor tersimpan sebagai referensi akun — browser tidak mengizinkan web memakai cookie itu untuk login ke muse.ai, jadi balasan asli tetap lewat API key akun.</p>
+            </div>
+            <div class="panel panel-pad">
+              <h3>Riwayat Broadcast</h3>
+              <p class="sub">Broadcast terakhir di atas. Klik <b>Chat</b> pada hasil akun untuk melanjutkan obrolan dengan akun itu.</p>
+              <div id="bcHistory"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ===== VIEW: PENGATURAN ===== -->
         <section class="view hidden" id="view-atur">
           <div class="settings-grid">
@@ -597,6 +649,10 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         Grup
       </button>
+      <button class="nav-btn" data-view="broadcast">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        Broadcast
+      </button>
       <button class="nav-btn" data-view="atur">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Atur
@@ -635,6 +691,7 @@
       dash: ["Dashboard", "Ringkasan semua akun & kuota"],
       akun: ["Akun", "Detail akun aktif, persona & chat"],
       grup: ["Grup Chat", "Diskusi multi-agen: Paralel, Review, Estafet A2A"],
+      broadcast: ["Broadcast", "Kirim satu job ke banyak akun sekaligus"],
       atur: ["Pengaturan", "Tampilan, suara & backup data"]
     };
 
@@ -848,7 +905,7 @@
         accounts: accounts, groups: groups,
         settings: { theme:"light", fontScale:"normal", sound:true },
         activeAccountId: accounts[0].id, activeGroupId: groups[0].id,
-        chats: {}, groupChats: {}
+        chats: {}, groupChats: {}, broadcasts: []
       };
     }
 
@@ -858,14 +915,14 @@
     function load(){
       try {
         var raw = localStorage.getItem(LS_KEY);
-        if(raw){ var d = JSON.parse(raw); if(d && Array.isArray(d.accounts)){ state = d; state.accounts.forEach(function(a){ if(!Array.isArray(a.cookies)) a.cookies=[]; if(!Array.isArray(a.personas)) a.personas=[]; }); return; } }
+        if(raw){ var d = JSON.parse(raw); if(d && Array.isArray(d.accounts)){ state = d; state.accounts.forEach(function(a){ if(!Array.isArray(a.cookies)) a.cookies=[]; if(!Array.isArray(a.personas)) a.personas=[]; }); if(!Array.isArray(state.broadcasts)) state.broadcasts = []; if(!state.chats) state.chats = {}; if(!state.groupChats) state.groupChats = {}; return; } }
       } catch(e){}
       state = seedData(); save();
     }
     function getAccount(id){ return state.accounts.find(function(a){ return a.id === id; }); }
     function activeAccount(){ return getAccount(state.activeAccountId) || state.accounts[0]; }
     function getGroup(id){ return state.groups.find(function(g){ return g.id === id; }); }
-    var ui = { view:"dash", filterService:"semua", filterStatus:"semua", search:"" };
+    var ui = { view:"dash", filterService:"semua", filterStatus:"semua", search:"", bcSel:null };
 
     /* ================== Suara ================== */
     var audioCtx = null;
@@ -936,6 +993,7 @@
       $("tileGrup").textContent = state.groups.length;
       $("sideAcctCount").textContent = state.accounts.length;
       $("sideGroupCount").textContent = state.groups.length;
+      var sbc = $("sideBcCount"); if(sbc) sbc.textContent = (state.broadcasts || []).length;
     }
 
     /* ================== Render: chips & tabel dashboard ================== */
@@ -1571,7 +1629,8 @@
               state.accounts.push(newAcc); created.push(newAcc);
             });
             if(created.length) state.activeAccountId = created[0].id;
-            save(); closeModal(); renderAccounts(); renderDetail(); renderGroups();
+            ui.bcSel = null;
+            save(); closeModal(); renderAccounts(); renderDetail(); renderGroups(); renderBroadcast();
             toast(created.length + " akun berhasil dibuat dari cookie (" + created.map(function(x){return x.name;}).join(", ") + ").");
             switchView("akun");
           });
@@ -1631,7 +1690,8 @@
             data.id = uid(); data.lastUsed = 0; data.personas = []; data.activePersonaId = ""; data.cookies = [];
             state.accounts.push(data); state.activeAccountId = data.id;
           }
-          save(); closeModal(); renderAccounts(); renderDetail();
+          if(!isEdit) ui.bcSel = null;
+          save(); closeModal(); renderAccounts(); renderDetail(); renderBroadcast();
           toast(isEdit ? "Akun diperbarui." : "Akun baru ditambahkan.");
         });
       }
@@ -1695,10 +1755,117 @@
       });
     }
 
+    /* ================== Broadcast Job ================== */
+    function bcDefaultSel(){
+      var sel = {};
+      var muse = state.accounts.filter(function(a){ return a.service === "cursor"; });
+      var pool = muse.length ? muse : state.accounts;
+      pool.forEach(function(a){ sel[a.id] = true; });
+      return sel;
+    }
+    function bcSelectedIds(){
+      if(!ui.bcSel) return [];
+      return state.accounts.filter(function(a){ return ui.bcSel[a.id]; }).map(function(a){ return a.id; });
+    }
+    function updateBcSendState(){
+      var n = bcSelectedIds().length;
+      var btn = $("bcSendBtn"); if(btn) btn.textContent = "Kirim Broadcast ke " + n + " Akun";
+      var c = $("bcSelCount"); if(c) c.textContent = n + " akun dipilih";
+    }
+    function renderBcTargets(){
+      var box = $("bcTargets"); if(!box) return;
+      if(!ui.bcSel) ui.bcSel = bcDefaultSel();
+      Object.keys(ui.bcSel).forEach(function(id){ if(!getAccount(id)) delete ui.bcSel[id]; });
+      if(!state.accounts.length){
+        box.innerHTML = '<p class="sub" style="margin:0">Belum ada akun. Tambah akun dulu lewat Dashboard — bisa impor dari cookie.</p>';
+        updateBcSendState(); return;
+      }
+      box.innerHTML = state.accounts.map(function(a){
+        return '<label class="check-item"><input type="checkbox" data-bctarget="' + a.id + '"' + (ui.bcSel[a.id] ? " checked" : "") + ' />' +
+          '<span class="avatar" style="background:' + esc(a.color || svcOf(a).color) + ';width:32px;height:32px;border-radius:8px;font-size:.68rem">' + esc(initials(a.name)) + '</span>' +
+          '<span><span class="nm">' + esc(a.name) + '</span><br><span class="sv">' + svcOf(a).label + ' · ' + STATUS[a.status].label + (a.apiKey ? ' · API key ada' : ' · tanpa API key') + '</span></span></label>';
+      }).join("");
+      box.querySelectorAll("[data-bctarget]").forEach(function(cb){
+        cb.addEventListener("change", function(){ ui.bcSel[cb.dataset.bctarget] = cb.checked; updateBcSendState(); });
+      });
+      updateBcSendState();
+    }
+    function bcStatusChip(r){
+      if(r.status === "mengirim") return '<span class="bc-st bc-st-send">Mengirim…</span>';
+      if(r.status === "gagal") return '<span class="bc-st bc-st-fail">Gagal</span>';
+      if(r.sim) return '<span class="bc-st bc-st-sim">Selesai · balasan contoh</span>';
+      return '<span class="bc-st bc-st-api">Selesai · via API</span>';
+    }
+    function renderBcHistory(){
+      var box = $("bcHistory"); if(!box) return;
+      var list = state.broadcasts || [];
+      if(!list.length){
+        box.innerHTML = '<div class="chat-empty">Belum ada broadcast.<br>Tulis job di panel atas, pilih akun tujuan, lalu kirim — semua akun menerima job yang sama dan balasannya terkumpul di sini.</div>';
+        return;
+      }
+      box.innerHTML = list.map(function(b){
+        var done = b.results.filter(function(r){ return r.status === "selesai"; }).length;
+        return '<div class="bc-job"><div class="bc-job-head"><div style="flex:1;min-width:0"><div class="bc-job-text">' + esc(b.text) + '</div>' +
+          '<div class="bc-job-meta">' + new Date(b.ts).toLocaleString("id-ID", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + ' · dikirim ke ' + b.results.length + ' akun · ' + done + '/' + b.results.length + ' selesai</div></div>' +
+          '<button class="mini-btn danger" data-bcdel="' + b.id + '" title="Hapus broadcast ini dari riwayat">Hapus</button></div>' +
+          '<div class="bc-results">' + b.results.map(function(r){
+            var a = getAccount(r.accountId);
+            return '<div class="bc-res">' + (a ? avatarHTML(a) : '') + '<div class="rmeta"><div class="rnm">' + esc(a ? a.name : "(akun sudah dihapus)") + ' ' + bcStatusChip(r) + '</div>' +
+              (r.text ? '<div class="rtext">' + esc(r.text) + '</div>' : '<div class="rtext" style="color:var(--muted)">' + (r.status === "mengirim" ? "Sedang menunggu balasan akun ini…" : "—") + '</div>') + '</div>' +
+              (a ? '<button class="mini-btn" data-bcopen="' + a.id + '" title="Buka chat akun ini">Chat</button>' : '') + '</div>';
+          }).join("") + '</div></div>';
+      }).join("");
+      box.querySelectorAll("[data-bcopen]").forEach(function(b){
+        b.addEventListener("click", function(){ setActiveAccount(b.dataset.bcopen, false); switchView("akun"); });
+      });
+      box.querySelectorAll("[data-bcdel]").forEach(function(b){
+        b.addEventListener("click", function(){
+          state.broadcasts = state.broadcasts.filter(function(x){ return x.id !== b.dataset.bcdel; });
+          save(); renderBcHistory(); renderTiles();
+        });
+      });
+    }
+    function renderBroadcast(){ renderBcTargets(); renderBcHistory(); }
+    var bcSending = false;
+    async function sendBroadcast(){
+      if(bcSending) return;
+      var text = $("bcText").value.trim();
+      if(!text){ toast("Tulis dulu job / pesan broadcast-nya."); return; }
+      var ids = bcSelectedIds();
+      if(!ids.length){ toast("Pilih minimal 1 akun tujuan broadcast."); return; }
+      bcSending = true;
+      var btn = $("bcSendBtn"); if(btn) btn.disabled = true;
+      var rec = { id: uid(), text: text, ts: Date.now(),
+        results: ids.map(function(id){ return { accountId: id, status: "mengirim", text: "", sim: false }; }) };
+      if(!Array.isArray(state.broadcasts)) state.broadcasts = [];
+      state.broadcasts.unshift(rec);
+      $("bcText").value = "";
+      save(); renderBcHistory(); renderTiles();
+      await Promise.all(ids.map(async function(id){
+        var a = getAccount(id); if(!a) return;
+        var r = rec.results.find(function(x){ return x.accountId === id; });
+        try {
+          if(!state.chats[id]) state.chats[id] = [];
+          state.chats[id].push({ from:"user", text:text, ts:Date.now() });
+          var persona = personaOf(a);
+          var history = state.chats[id].slice();
+          var rep = await getReply(a, persona, text, history, null);
+          state.chats[id].push({ from:id, text:rep.text, sim:rep.sim, personaId: persona ? persona.id : "", ts:Date.now() });
+          consumeQuota(a);
+          r.status = "selesai"; r.text = rep.text; r.sim = rep.sim;
+        } catch(e){ r.status = "gagal"; r.text = "Gagal mengirim: " + e.message; }
+        save(); renderBcHistory();
+      }));
+      bcSending = false;
+      if(btn) btn.disabled = false;
+      updateBcSendState(); renderAccounts(); beep();
+      toast("Broadcast selesai — job terkirim ke " + ids.length + " akun.");
+    }
+
     /* ================== Ekspor / Impor ================== */
     function exportData(){
       var payload = { app:"multi-agent-account-manager", version:1, exportedAt:new Date().toISOString(),
-        accounts: state.accounts, groups: state.groups, settings: state.settings, chats: state.chats, groupChats: state.groupChats };
+        accounts: state.accounts, groups: state.groups, settings: state.settings, chats: state.chats, groupChats: state.groupChats, broadcasts: state.broadcasts || [] };
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
@@ -1717,9 +1884,11 @@
           state.groups = Array.isArray(d.groups) ? d.groups : [];
           state.settings = Object.assign({ theme:"light", fontScale:"normal", sound:true }, d.settings || {});
           state.chats = d.chats || {}; state.groupChats = d.groupChats || {};
+          state.broadcasts = Array.isArray(d.broadcasts) ? d.broadcasts : [];
+          ui.bcSel = null;
           state.activeAccountId = state.accounts.length ? state.accounts[0].id : "";
           state.activeGroupId = state.groups.length ? state.groups[0].id : "";
-          save(); applySettings(); renderAccounts(); renderDetail(); renderGroups();
+          save(); applySettings(); renderAccounts(); renderDetail(); renderGroups(); renderBroadcast();
           toast("Backup berhasil diimpor: " + state.accounts.length + " akun.");
         } catch(e){ toast("File backup tidak valid."); }
       };
@@ -1729,10 +1898,11 @@
     /* ================== Navigasi & event global ================== */
     function switchView(v){
       ui.view = v;
-      ["dash","akun","grup","atur"].forEach(function(k){ $("view-" + k).classList.toggle("hidden", k !== v); });
+      ["dash","akun","grup","broadcast","atur"].forEach(function(k){ $("view-" + k).classList.toggle("hidden", k !== v); });
       document.querySelectorAll(".nav-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.view === v); });
       $("pageTitle").textContent = PAGE_META[v][0];
       $("pageSub").textContent = PAGE_META[v][1];
+      if(v === "broadcast") renderBroadcast();
       window.scrollTo({ top:0 });
     }
     document.querySelectorAll(".nav-btn").forEach(function(b){
@@ -1744,6 +1914,18 @@
     $("addAccountBtn2").addEventListener("click", function(){ openAccountModal(null); });
     var icb = $("importCookieBtn"); if(icb) icb.addEventListener("click", function(){ openAccountModal(null, "cookie"); });
     var icb2 = $("importCookieBtn2"); if(icb2) icb2.addEventListener("click", function(){ openAccountModal(null, "cookie"); });
+    $("bcSendBtn").addEventListener("click", function(){ sendBroadcast(); });
+    $("bcAllMuse").addEventListener("click", function(){
+      ui.bcSel = {};
+      state.accounts.forEach(function(a){ if(a.service === "cursor") ui.bcSel[a.id] = true; });
+      renderBcTargets();
+    });
+    $("bcAll").addEventListener("click", function(){
+      ui.bcSel = {};
+      state.accounts.forEach(function(a){ ui.bcSel[a.id] = true; });
+      renderBcTargets();
+    });
+    $("bcNone").addEventListener("click", function(){ ui.bcSel = {}; renderBcTargets(); });
     $("addGroupBtn").addEventListener("click", function(){
       if(state.accounts.length < 2){ toast("Butuh minimal 2 akun untuk membuat grup."); return; }
       openGroupModal(null);
@@ -1776,7 +1958,8 @@
       openConfirm("Kembalikan semua data ke data contoh awal? Akun, grup, dan chat yang sekarang akan hilang.", function(){
         var keepSettings = state.settings;
         state = seedData(); state.settings = keepSettings;
-        save(); applySettings(); renderAccounts(); renderDetail(); renderGroups();
+        ui.bcSel = null;
+        save(); applySettings(); renderAccounts(); renderDetail(); renderGroups(); renderBroadcast();
         toast("Data contoh dimuat ulang.");
       });
     });
@@ -1800,6 +1983,7 @@
     renderAccounts();
     renderDetail();
     renderGroups();
+    renderBroadcast();
 </script>
   </body>
 </html>

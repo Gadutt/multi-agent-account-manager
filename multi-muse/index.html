@@ -205,6 +205,6 @@ function extCall(type,cookies){
   setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},2500);
  });
 }
-extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extStatus()}});
+let _p=0;const _pi=setInterval(()=>{extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extStatus();clearInterval(_pi)}});if(++_p>8)clearInterval(_pi)},1500);
 render();
 </script></body></html>

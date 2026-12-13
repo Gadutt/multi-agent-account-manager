@@ -208,16 +208,14 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
 </section>
 
 <section class="card">
- <div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Muse saling ngobrol bergiliran — butuh minimal 2 akun ber-API</small></div></div>
- <label>Topik</label>
- <input id="roomTopic" placeholder="Contoh: ide konten minggu ini">
+ <div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Grup bareng semua Muse — lu kirim, semua bales di grup ini</small></div></div>
  <div class="checks" id="roomChecks"></div>
+ <div class="transcript" id="transcript"></div>
  <div class="row" style="margin-top:12px">
-  <select id="roomRounds"><option value="1">1 ronde</option><option value="2" selected>2 ronde</option><option value="3">3 ronde</option><option value="4">4 ronde</option><option value="5">5 ronde</option></select>
-  <button class="primary" id="roomStart">Mulai ngobrol</button>
+  <input id="roomTopic" placeholder="Ketik pesan ke grup…" style="flex:1">
+  <button class="primary" id="roomStart">Kirim</button>
   <button class="ghost hidden" id="roomStop">Berhenti</button>
  </div>
- <div class="transcript" id="transcript"></div>
  <div class="row" style="margin-top:12px">
   <button class="ghost" id="copyTranscript">Salin transkrip</button>
   <button class="ghost" id="clearRoom">Bersihkan ruangan</button>
@@ -379,23 +377,23 @@ $("sendCmd").onclick=async()=>{
 /* ===== Ruangan ===== */
 $("roomStop").onclick=()=>{roomStop=true;toast("Ruangan berhenti habis giliran ini")};
 $("roomStart").onclick=async()=>{
- const topic=$("roomTopic").value.trim();if(!topic)return toast("Isi topiknya dulu");
+ const topic=$("roomTopic").value.trim();if(!topic)return toast("Ketik pesannya dulu");
  const picked=[...document.querySelectorAll("#roomChecks .pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(hasApi);
- if(picked.length<2)return toast("Butuh minimal 2 Muse yang terhubung API");
+ if(picked.length<1)return toast("Centang minimal 1 Muse yang terhubung API");
+ $("roomTopic").value="";
  roomStop=false;$("roomStart").classList.add("hidden");$("roomStop").classList.remove("hidden");
- transcript.push({sys:true,text:"Topik: "+topic});renderTranscript();
- const rounds=+$("roomRounds").value;
- outer:for(let r=0;r<rounds;r++)for(const a of picked){
-  if(roomStop)break outer;
+ transcript.push({who:"Lu",text:topic});renderTranscript();
+ for(const a of picked){
+  if(roomStop)break;
   const history=transcript.filter(m=>!m.sys).map(m=>m.who+": "+m.text).join("\n");
-  const prompt=`Kamu ${a.name}, lagi ngobrol di ruangan bareng Muse lain. Topik: ${topic}\n${history?"Obrolan sejauh ini:\n"+history+"\n":""}Tanggapi dengan singkat dan natural (maksimal 3 kalimat), jangan mengulang yang sudah dikatakan.`;
+  const prompt=`Kamu ${a.name}, lagi di grup chat bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}). Ini obrolan grupnya:\n${history}\nBales sebagai ${a.name} dengan singkat dan natural, kayak di grup WhatsApp. Jangan ngulang yang udah dibilang.`;
   try{const reply=await callApi(a,[{role:"user",content:prompt}]);transcript.push({who:a.name,text:reply})}
   catch(e){transcript.push({sys:true,text:a.name+" gagal bales: "+e.message})}
   renderTranscript();
  }
- transcript.push({sys:true,text:"— obrolan selesai —"});renderTranscript();
- $("roomStart").classList.remove("hidden");$("roomStop").classList.add("hidden");
+ $("roomStart").classList.remove("hidden");$("roomStop").classList.add("hidden");$("roomTopic").focus();
 };
+$("roomTopic").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("roomStart").click()}});
 $("copyTranscript").onclick=async()=>{await copyText(transcript.map(m=>m.sys?m.text:m.who+": "+m.text).join("\n"));toast("Transkrip ke-copy")};
 $("clearRoom").onclick=()=>{transcript=[];renderTranscript()};
 const SKILL_PROMPT=`Pelajari dan pasang skill pr.social ini, simpan sebagai custom skill di ~/workspace/custom-skills/pr-social/SKILL.md, lalu ikuti isinya setiap garap pr.social:

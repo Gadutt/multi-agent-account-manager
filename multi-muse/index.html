@@ -76,13 +76,13 @@ Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension
 <br>1. Download <a href="https://github.com/Gadutt/multi-agent-account-manager/tree/main/multi-muse/extension" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">folder extension</a> (zip-nya juga dikirim di chat), ekstrak.
 <br>2. Buka <b>chrome://extensions</b> → nyalain <b>Developer mode</b> → <b>Load unpacked</b> → pilih folder hasil ekstrak.
 <br>3. Balik ke sini, refresh. Status di atas berubah jadi <b>terpasang</b>.
-<br>4. Per akun: <b>Buka akun</b> → login sekali di dalam web → pencet <b>Simpan sesi ini</b>. Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.
+<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai → balik sini pencet <b>Simpan sesi ini</b> → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.
 <br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
  <div class="stage-bar"><button id="backBtn">← Akun</button><b id="stageName">Muse</b><span class="sp"></span>
  <button id="reloadBtn">↻ Muat ulang</button><button id="tabBtn">Buka tab baru ↗</button></div>
- <iframe id="frame" title="Muse" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen"></iframe>
+ <iframe id="frame" title="Muse" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; storage-access" referrerpolicy="no-referrer-when-downgrade"></iframe>
  <div id="fallback">Muse-nya nggak mau tampil di dalam web ini (diblokir muse.ai).<br>Buka di tab baru aja, loginnya tetap kesimpen di browser ini.<br><a href="https://muse.ai/" target="_blank" rel="noopener">Buka muse.ai ↗</a></div>
 </section>
 </div>
@@ -126,7 +126,7 @@ function renderDetail(){
  </div>
  <div class="btns">
   <button class="act open" id="dOpen">Buka akun</button>
-  <button class="act" id="dTab">Buka tab baru ↗</button>
+  <button class="act" id="dTab">🔑 Login sekali (tab) ↗</button>
   <button class="act" id="dCopy">Salin email</button>
   <button class="act" id="dRename">Ganti nama</button>
   <button class="act" id="dAvatar">Atur avatar</button>
@@ -144,7 +144,7 @@ function renderDetail(){
  $("dSaveSess").onclick=async()=>{
    const r=await extCall("mm-get-cookies");
    if(!r||!r.ok)return toast("Extension belum terpasang — lihat panduan di bawah");
-   if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi muse.ai — Buka akun & login dulu");
+   if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi — pencet 🔑 Login sekali (tab), login, balik sini");
    a.cookies=r.cookies;a.loginMarked=true;save();render();toast("Sesi "+a.name+" kesimpen ("+r.cookies.length+" cookie) ✅")};
  $("dImport").onclick=()=>{
    const t=prompt("Tempel JSON cookie muse.ai akun ini:");if(!t)return;
@@ -167,7 +167,7 @@ async function openInWeb(a){
  clearTimeout(frameTimer);
  frameTimer=setTimeout(()=>{if(!frameLoaded){$("fallback").className="show"}},9000);
  $("stage").scrollIntoView({behavior:"smooth"});
- toast("Buka "+a.name+" — kalau minta login, login sekali aja, kesimpen");
+ toast(a.cookies&&a.cookies.length?("Buka "+a.name+" — langsung masuk"):"Belum ada sesi: pencet 🔑 Login sekali (tab), lalu Simpan sesi ini");
 }
 $("frame").addEventListener("load",()=>{frameLoaded=true;clearTimeout(frameTimer)});
 $("backBtn").onclick=()=>{$("stage").className="";$("frame").src="about:blank";window.scrollTo({top:0,behavior:"smooth"})};

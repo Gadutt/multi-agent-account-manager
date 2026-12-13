@@ -3,7 +3,7 @@ document.getElementById('open').onclick=()=>{
 };
 chrome.runtime.sendMessage({type:'mm-diag'},r=>{
   const el=document.getElementById('st');
-  if(!r||!r.ok){el.textContent='Extension v1.3.0 — diag gagal';return}
+  if(!r||!r.ok){el.textContent='Extension v1.4.0 — diag gagal';return}
   const parts=Object.entries(r.counts||{}).map(([d,n])=>d+': '+n).join(' · ');
   el.textContent='Extension v'+r.version+' · cookie kedeteksi: '+r.total+(parts?' ('+parts+')':'');
 });

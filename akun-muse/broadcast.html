@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#111111"><title>Broadcast Muse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#ecebfb;--frame:#111111;--surface:#f7f7f5;--card:#ffffff;--ink:#111111;--muted:#6b6b6b;
+ --line:#111111;--lime:#e2f24a;--lime-deep:#c9db1f;--teal:#2ec4b6;--violet:#8b7cf6;--violet-deep:#6c5ce7;
+ --peach:#fff1c9;--lilac:#e6e2ff;--pink:#ff8fab;--yellow:#ffd23f;
+ --ok:#0e9f6e;--bad:#e02424;--warn:#b7791f;
+ /* Sistem radius board: cuma 3 ukuran + pill + lingkaran. Nggak ada angka nyasar. */
+ --radius-xl:28px;--radius-lg:20px;--radius-md:14px;--radius-pill:999px;
+ --border:2px solid var(--line);--border-soft:1.5px solid var(--line);
+ --shadow:0 3px 0 var(--line);--shadow-lg:0 5px 0 var(--line);--shadow-sm:0 2px 0 var(--line);
+ --head:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;
+ --body:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;
+ background:radial-gradient(1200px 600px at 10% 0%,#f3f1ff,transparent),radial-gradient(900px 500px at 100% 100%,#e6e2ff,transparent),var(--bg);
+ padding:clamp(10px,3vw,40px);min-height:100vh}
+h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.02em}
+::selection{background:var(--lime)}
+/* ===== Frame hitam ala board. ===== */
+.wrap{max-width:920px;margin:0 auto;background:var(--frame);border-radius:var(--radius-xl);
+ padding:0 10px 10px;box-shadow:0 30px 60px -30px rgba(40,30,120,.45)}
+.nav{display:flex;align-items:center;gap:14px;padding:16px 14px;color:#fff}
+.logo{font-family:var(--head);font-weight:800;font-size:24px;letter-spacing:-.04em;line-height:1}
+.logo span{color:var(--lime)}
+.nav .tag{margin-left:auto;background:#2a2a2a;color:#fff;border-radius:var(--radius-pill);
+ padding:8px 14px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.panel{background:var(--surface);border-radius:var(--radius-lg);padding:clamp(18px,3vw,32px)}
+/* ===== Hero ===== */
+.hero{position:relative}
+.hero .kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;
+ letter-spacing:.14em;text-transform:uppercase;background:var(--lime);border:var(--border-soft);
+ border-radius:var(--radius-pill);padding:6px 13px;box-shadow:var(--shadow-sm)}
+.hero h1{margin:16px 0 8px;font-size:clamp(36px,6vw,52px);font-weight:800;line-height:1}
+.hero h1 .grad{color:var(--violet-deep)}
+.hero p{color:var(--muted);margin:0;font-size:14.5px;line-height:1.65;max-width:560px}
+.stats{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.stat{position:relative;overflow:hidden;flex:1;min-width:130px;border:var(--border-soft);
+ border-radius:var(--radius-md);padding:14px 16px;box-shadow:var(--shadow);background:var(--peach)}
+.stat:nth-child(2){background:var(--lilac)}
+.stat:nth-child(3){background:#fff}
+.stat:after{content:"";position:absolute;right:-34px;top:-34px;width:96px;height:96px;border-radius:50%;
+ background:repeating-conic-gradient(rgba(255,255,255,.75) 0 8deg,transparent 8deg 20deg)}
+.stat>*{position:relative;z-index:1}
+.stat b{font-family:var(--head);display:block;font-size:28px;font-weight:800;line-height:1}
+.stat span{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);font-weight:600}
+.stat .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);
+ margin-right:6px;border:var(--border-soft);vertical-align:0}
+/* ===== Cards & sections ===== */
+.card{position:relative;background:var(--card);border:var(--border);border-radius:var(--radius-lg);
+ padding:22px;margin:20px 0 0;box-shadow:var(--shadow)}
+.card.hero-card{background:linear-gradient(180deg,var(--lilac),#fff 150px)}
+.sec-head{display:flex;align-items:center;gap:13px;margin-bottom:14px}
+.sec-ico{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:20px;
+ border-radius:var(--radius-md);background:var(--lime);border:var(--border-soft);box-shadow:var(--shadow-sm)}
+section[data-tab="akun"] .sec-ico{background:var(--lilac)}
+section[data-tab="ruangan"] .sec-ico{background:var(--pink)}
+section[data-tab="lain"] .sec-ico{background:var(--yellow)}
+.sec-head h2{font-size:21px;font-weight:800;line-height:1.15}
+.sec-head small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;font-weight:500;line-height:1.45}
+label{font-size:13px;color:var(--ink);display:block;margin:16px 0 7px;font-weight:700}
+input,textarea,select{width:100%;padding:13px 15px;border:var(--border-soft);border-radius:var(--radius-md);
+ font-size:15px;font-family:var(--body);background:#fff;color:var(--ink);outline:none;
+ transition:box-shadow .15s,border-color .15s}
+input::placeholder,textarea::placeholder{color:#a3a3a3}
+input:focus,textarea:focus,select:focus{box-shadow:var(--shadow-sm);border-color:var(--violet-deep)}
+textarea{min-height:92px;resize:vertical;line-height:1.55}
+button{font:inherit;border:var(--border-soft);border-radius:var(--radius-pill);padding:12px 18px;
+ font-size:14px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink);box-shadow:var(--shadow-sm);
+ transition:transform .1s,box-shadow .1s,background .15s}
+button:hover{background:var(--surface);transform:translateY(-1px);box-shadow:var(--shadow)}
+button:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
+button.primary{background:var(--frame);color:#fff}
+button.primary:hover{background:#2a2a2a}
+button.ghost{background:#fff}
+button.danger{color:var(--bad)}
+button.danger:hover{background:#fdeef1}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.note{font-size:12.5px;color:var(--muted);line-height:1.65;margin:14px 0 0}
+.hidden{display:none!important}
+a{text-decoration:none}
+/* ===== Broadcast ===== */
+#cmd{font-size:16px;min-height:104px;border:var(--border)}
+.checks{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.checkline{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:var(--border-soft);
+ border-radius:var(--radius-pill);font-size:14px;font-weight:600;background:#fff;cursor:pointer;
+ margin:0;color:var(--ink);box-shadow:var(--shadow-sm);transition:background .15s,transform .1s}
+.checkline:hover{transform:translateY(-1px)}
+.checkline:has(input:checked){background:var(--lime)}
+.checkline input{width:18px;height:18px;flex:none;accent-color:var(--frame);margin:0;padding:0}
+.checkline small{color:var(--warn);font-weight:700}
+#cmdStatus{margin-top:18px;border:2px dashed var(--violet-deep);background:var(--lilac);
+ border-radius:var(--radius-md);padding:16px 18px;min-height:62px}
+#cmdStatus:empty::before{content:"💬 Status & balasan Muse bakal muncul di sini setelah lu pencet Kirim.";
+ color:var(--muted);font-size:14px;line-height:1.6}
+.status{font-size:14px;margin-top:10px;white-space:pre-wrap;word-break:break-word;line-height:1.65}
+.status:first-child{margin-top:0}
+.status.ok{color:#065f46}.status.bad{color:var(--bad)}.status.warn{color:#92400e}
+/* ===== Account grid ===== */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap}
+.toolbar #search{flex:2;min-width:180px}.toolbar #filter{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:18px}
+.acct{position:relative;overflow:hidden;border:var(--border-soft);border-radius:var(--radius-lg);
+ padding:18px;background:#fff;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s}
+.acct:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.acct:after{content:"";position:absolute;right:-46px;top:-46px;width:110px;height:110px;border-radius:50%;
+ background:repeating-conic-gradient(rgba(230,226,255,.9) 0 8deg,transparent 8deg 20deg);pointer-events:none}
+.acct>*{position:relative;z-index:1}
+.acct .top{display:flex;gap:13px;align-items:center}
+.avatar{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:21px;
+ font-weight:800;font-family:var(--head);color:#fff;border:var(--border);
+ background:linear-gradient(135deg,#ffb36b,#ff6b8b);position:relative}
+.avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;
+ border:2px solid var(--line);background:#cfcfcf}
+.avatar.on::after{background:var(--lime)}
+.acct .name{font-family:var(--head);font-weight:800;font-size:18px;line-height:1.15}
+.acct .email{color:var(--muted);font-size:12.5px;word-break:break-all;margin-top:3px;line-height:1.45}
+.badge{display:inline-flex;align-items:center;gap:5px;margin-top:14px;font-size:11px;font-weight:800;
+ padding:5px 12px;border-radius:var(--radius-pill);border:var(--border-soft)}
+.badge.api{background:var(--lime);color:var(--ink)}
+.badge.noapi{background:var(--peach);color:#92400e}
+.acct .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.acct .actions button{padding:10px 6px;font-size:13px}
+.acct .actions .wide{grid-column:1/-1}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:28px 14px;border:2px dashed #bdbdbd;
+ border-radius:var(--radius-md);margin-top:16px;line-height:1.65;background:#fff}
+/* ===== Chat panel ===== */
+.chat-thread{display:flex;flex-direction:column;gap:10px;margin:16px 0;max-height:52vh;overflow-y:auto;
+ padding:16px;border:var(--border-soft);border-radius:var(--radius-md);
+ background:radial-gradient(rgba(139,124,246,.16) 1.2px,transparent 1.3px) 0 0/18px 18px,var(--bg)}
+.bubble{max-width:88%;padding:11px 15px;border-radius:var(--radius-lg);border:var(--border-soft);
+ font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;background:#fff;box-shadow:var(--shadow-sm)}
+.bubble.me{align-self:flex-end;background:var(--violet);color:#fff;border-bottom-right-radius:6px}
+.bubble.them{align-self:flex-start;border-bottom-left-radius:6px}
+.bubble.sys{align-self:center;border:0;box-shadow:none;background:rgba(255,255,255,.75);color:var(--muted);
+ font-size:12px;text-align:center;border-radius:var(--radius-pill);padding:6px 14px}
+.chat-send{display:flex;gap:10px;align-items:stretch}
+.chat-send textarea{flex:1;min-height:54px;border-radius:var(--radius-lg)}
+.chat-send button{flex:none;padding:0 26px}
+/* ===== Room transcript (sisa komponen lama) ===== */
+.transcript{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.msg{max-width:88%;padding:11px 15px;border-radius:var(--radius-lg);border:var(--border-soft);background:#fff;
+ font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;box-shadow:var(--shadow-sm)}
+.msg .who{font-family:var(--head);font-weight:800;font-size:12.5px;margin-bottom:3px;color:var(--violet-deep)}
+.msg.left{align-self:flex-start;border-bottom-left-radius:6px}
+.msg.right{align-self:flex-end;background:var(--lilac);border-bottom-right-radius:6px}
+.msg.sys{align-self:center;border:0;box-shadow:none;background:transparent;color:var(--muted);font-size:12px;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--frame);
+ color:#fff;border:var(--border);padding:13px 22px;border-radius:var(--radius-pill);font-size:14px;
+ font-weight:700;transition:.25s;z-index:60;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+#toast.show{transform:translateX(-50%)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.7}
+#tabbar{display:none}
+/* ===== Mobile: bottom tab tetap, frame full-bleed ala board ===== */
+@media(max-width:640px){
+ body{padding:0}
+ .wrap{border-radius:0;padding:0;box-shadow:none;min-height:100dvh}
+ .nav{padding:14px 16px}
+ .panel{border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:18px 14px 92px;min-height:calc(100dvh - 56px)}
+ .hero h1{font-size:32px}
+ .hero p{font-size:13.5px}
+ .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:16px}
+ .stat{min-width:0;padding:11px 12px}
+ .stat b{font-size:22px}
+ .card{padding:16px;margin-top:14px}
+ .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .acct{padding:14px}
+ .acct .actions{grid-template-columns:1fr}
+ .acct .actions button{padding:9px 4px;font-size:12.5px}
+ .avatar{width:44px;height:44px;font-size:18px}
+ .bubble{max-width:92%}
+ textarea{min-height:64px}
+ #cmd{min-height:88px}
+ #toast{bottom:84px}
+}
+@media(max-width:520px){
+ .nav .tag{display:none}
+ .hero p{display:none}
+ #tabbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:50;
+  background:var(--frame);border:var(--border);border-radius:var(--radius-pill);
+  padding:6px;box-shadow:0 14px 34px -12px rgba(40,30,120,.55)}
+ #tabbar button{flex:1;background:none;color:#bdbdbd;border:0;box-shadow:none;
+  padding:10px 2px;font-size:11.5px;font-weight:600;border-radius:var(--radius-pill)}
+ #tabbar button:hover{transform:none;box-shadow:none;background:#2a2a2a;color:#fff}
+ #tabbar button.on{background:var(--lime);color:var(--ink);font-weight:800}
+}
+
+/* ===== Fix mobile overflow + sudut kartu bersih ===== */
+html,body{overflow-x:hidden;max-width:100%}
+img,svg,video{max-width:100%}
+.wrap,.panel,.card,.stat,.acct,.sec-head>div{min-width:0;max-width:100%}
+button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.row>*,.toolbar>*{min-width:0}
+.toolbar #search,.toolbar #filter{min-width:0;flex:1 1 140px}
+.checkline{max-width:100%}
+input,textarea,select{min-width:0;max-width:100%}
+.hero h1,.sec-head h2{overflow-wrap:anywhere}
+/* Sudut stat: radius lebih gede + shadow diagonal rapi, sunburst dijauhin dari sudut */
+.stat{border-radius:var(--radius-lg);box-shadow:4px 4px 0 var(--line)}
+.stat:after{right:-52px;top:-52px;opacity:.55}
+.card,.acct{box-shadow:4px 4px 0 var(--line)}
+.acct:hover{box-shadow:6px 6px 0 var(--line)}
+@media(max-width:640px){
+ .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .stat:last-child{grid-column:1/-1}
+ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .nav{flex-wrap:wrap}
+ .chat-send{flex-wrap:wrap}
+ .chat-send button{flex:1 1 100%;padding:13px 18px}
+ .row{flex-direction:column}
+ .row>*{flex:none;width:100%}
+}
+
+/* ===== Header nav kategori ala VBoost (sama persis ruangan.html) ===== */
+.nav{gap:18px;padding:18px 20px 16px}
+.logo{flex:none;font-size:30px;letter-spacing:-.05em;color:#fff;text-decoration:none}
+.topnav{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;min-width:0}
+.topnav a{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:var(--radius-pill);
+ color:#a8a8a8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
+.topnav a svg{width:19px;height:19px;flex:none}
+.topnav a:hover{color:#fff;background:#222;transform:translateY(-1px)}
+.topnav a.on{background:#2b2b2b;color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #3a3a3a}
+.profile{flex:none;display:flex;align-items:center;gap:12px;min-width:0}
+.pavatar{position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;
+ background:linear-gradient(135deg,var(--pink),#ff7a59 55%,var(--yellow));color:#fff;
+ font-family:var(--head);font-size:20px;font-weight:800;border:2px solid #333}
+.pavatar i{position:absolute;right:-1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:var(--lime);border:2px solid var(--frame);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.profile-meta{line-height:1.25;min-width:0}
+.profile-meta b{display:block;font-family:var(--head);font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.profile-meta small{display:block;color:#9a9a9a;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){
+ .nav{padding:14px 12px 12px;gap:8px;flex-wrap:nowrap}
+ .logo{font-size:24px}
+ .topnav{gap:2px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+ .topnav::-webkit-scrollbar{display:none}
+ .topnav a{padding:9px 11px;font-size:13px;gap:6px}
+ .topnav a svg{width:16px;height:16px}
+ .profile-meta{display:none}
+ .pavatar{width:40px;height:40px;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Status nempel di Akun + dashboard link cards + tabbar anchor ===== */
+.badges{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.badge.api-on{background:var(--lime)} .badge.api-off{background:#fdeef1;color:var(--bad)}
+.badge.api-none{background:var(--peach);color:#92400e}
+.badge.typing{background:var(--lilac);color:var(--violet-deep);border-style:dashed}
+.badge.idle{background:var(--surface);color:var(--muted)} .badge.kerja{background:var(--yellow)}
+.badge.selesai{background:var(--teal);color:#fff} .badge.gagal{background:var(--bad);color:#fff}
+.face{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:800;font-family:var(--head);color:#fff;border:var(--border);background:linear-gradient(135deg,#ffb36b,#ff6b8b);position:relative}
+.face::after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:#cfcfcf}
+.face.online::after{background:var(--lime)} .face.offline::after{background:var(--bad)}
+.face.checking::after{background:var(--yellow);animation:pulse 1s ease-in-out infinite}
+.rows{margin-top:14px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;line-height:1.55}
+.rows .lab{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lastmsg{background:var(--bg);border:var(--border-soft);border-radius:var(--radius-md);padding:10px 13px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.progress{height:14px;border:var(--border-soft);border-radius:var(--radius-pill);overflow:hidden;background:#fff}
+.progress i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--lime) 0 10px,var(--teal) 10px 20px);border-radius:var(--radius-pill);transition:width .4s}
+.saldo{font-family:var(--head);font-weight:800;font-size:16px}
+.toolbar .upd{color:var(--muted);font-size:12.5px;font-weight:600;align-self:center}
+.stats4 .stat:nth-child(4){background:var(--lime)}
+.linkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+.linkcard{display:block;background:#fff;border:var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:4px 4px 0 var(--line);color:var(--ink);transition:transform .15s,box-shadow .15s}
+.linkcard:hover{transform:translateY(-3px);box-shadow:6px 6px 0 var(--line)}
+.linkcard .sec-ico{margin-bottom:12px}.linkcard h2{font-size:20px}.linkcard p{color:var(--muted);font-size:13.5px;line-height:1.6;margin:7px 0 0}
+#tabbar a{flex:1;text-align:center;color:#bdbdbd;padding:10px 2px;font-size:11.5px;font-weight:600;border-radius:var(--radius-pill)}
+#tabbar a.on{background:var(--lime);color:var(--ink);font-weight:800}
+@media(max-width:520px){#tabbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:50;background:var(--frame);border:var(--border);border-radius:var(--radius-pill);padding:6px;box-shadow:0 14px 34px -12px rgba(40,30,120,.55)}}
+</style></head><body><div class="wrap"><header class="nav"><a class="logo" href="./" aria-label="Akun Muse">muse<span>.</span></a><nav class="topnav" aria-label="Kategori"><a href="ruangan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Ruangan</a><a href="akun.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Akun</a><a href="broadcast.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-7-4 16-5-6-6 3 1-5z"/></svg>Broadcast</a></nav><div class="profile"><div class="pavatar">G<i></i></div><div class="profile-meta"><b>Hi, Gada!</b><small>Broadcast</small></div></div></header><div class="panel">
+<header class="hero">
+ <div class="kicker">Multi-Agent Manager</div>
+ <h1>Akun <span class="grad">Muse</span> 🪄</h1>
+ <p>Satu perintah, nyampe ke semua Muse yang dicentang. Data cuma kesimpan di browser ini.</p>
+ <div class="stats">
+  <div class="stat"><b id="statTotal">0</b><span>Total akun</span></div>
+  <div class="stat"><b id="statApi">0</b><span><i class="dot"></i>API terhubung</span></div>
+  <div class="stat"><b id="statNoApi">0</b><span>Belum ada API</span></div>
+ </div>
+</header>
+<section class="card hero-card">
+ <div class="sec-head"><div class="sec-ico">📣</div><div><h2>Broadcast perintah</h2><small>Satu perintah, nyampe ke semua Muse yang dicentang</small></div></div>
+ <textarea id="cmd" placeholder="Ketik perintah buat Muse lu di sini…"></textarea>
+ <div class="checks" id="cmdChecks"></div>
+ <div class="row" style="margin-top:12px">
+  <button class="ghost" id="checkAll">Pilih semua</button>
+  <button class="primary" id="sendCmd">🚀 Kirim ke Muse</button>
+ </div>
+ <div id="cmdStatus"></div>
+ <p class="note">Akun yang udah diisi API nerima otomatis, balesannya muncul di kotak ungu di atas (bisa ~30 detik). Yang belum, perintahnya ke-copy buat ditempel manual — nggak ada status pura-pura terkirim.</p>
+</section>
+<footer>Akun Muse Manager 🪄<br>Data tersimpan lokal di browser ini — bukan di server, bukan di repo.</footer>
+</div></div><nav id="tabbar"><a href="broadcast.html" class="on">📣 Broadcast</a><a href="akun.html">👥 Akun</a><a href="ruangan.html">🛋️ Ruangan</a></nav><div id="toast"></div>
+<script>const KEY="akunMuse.v1",ROOMKEY="akunMuse.room",CHATKEY="akunMuse.chats";
+let accounts=JSON.parse(localStorage.getItem(KEY)||"[]");
+let transcript=JSON.parse(localStorage.getItem(ROOMKEY)||"[]");
+let chats=JSON.parse(localStorage.getItem(CHATKEY)||"{}");
+let roomStop=false,chatAcctId=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+function save(){localStorage.setItem(KEY,JSON.stringify(accounts))}
+function saveChats(){localStorage.setItem(CHATKEY,JSON.stringify(chats))}
+// Akun hasil import bisa nggak punya id — kasih id unik biar checkbox broadcast/room/chat nyambung.
+function normalizeAccounts(list){
+ const seen=new Set();let changed=false;
+ for(const a of list){
+  if(!a.id||seen.has(String(a.id))){a.id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);changed=true}
+  a.id=String(a.id);seen.add(a.id);
+  a.name=a.name||"Muse";a.email=a.email||"";a.base=(a.base||"").replace(/\/$/,"");a.key=a.key||"";a.model=a.model||"muse-spark";
+ }
+ return changed;
+}
+if(normalizeAccounts(accounts))save();
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();return true}}
+const hasApi=a=>!!(a.base&&a.key);
+const initial=a=>esc((a.name||"M").trim().charAt(0).toUpperCase()||"M");
+function render(){
+ const apiCount=accounts.filter(hasApi).length;
+ $("statTotal").textContent=accounts.length;$("statApi").textContent=apiCount;$("statNoApi").textContent=accounts.length-apiCount;
+ $("cmdChecks").innerHTML=accounts.map(a=>`<label class="checkline"><input type="checkbox" class="pick" value="${a.id}"><span>${esc(a.name)} ${hasApi(a)?"":"<small>(belum ada API)</small>"}</span></label>`).join("")||'<div class="empty">Belum ada akun. <a href="akun.html" style="color:var(--violet-deep);font-weight:800">Tambah / import di Akun →</a></div>';
+}
+async function callApi(a,messages){
+ let account_id=a.account_id||null;
+ if(!account_id&&a.email){try{const r=await fetch(a.base.replace(/\/v1$/,"")+"/admin/accounts",{headers:{"Authorization":"Bearer "+a.key}});const j=await r.json();account_id=(j.accounts||[]).find(x=>x.label===a.email)?.id||null;if(account_id){a.account_id=account_id;save()}}catch(e){}}
+ const res=await fetch(a.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+a.key},body:JSON.stringify({model:a.model||"muse-spark",messages,account_id})});
+ if(!res.ok)throw new Error("HTTP "+res.status);
+ const j=await res.json();
+ return j.choices?.[0]?.message?.content||"(balasan kosong)";
+}
+/* ===== Broadcast ===== */
+$("checkAll").onclick=()=>document.querySelectorAll("#cmdChecks .pick").forEach(c=>c.checked=true);
+$("sendCmd").onclick=async()=>{
+ const cmd=$("cmd").value.trim();if(!cmd)return toast("Isi perintahnya dulu");
+ normalizeAccounts(accounts);save();
+ const picked=[...document.querySelectorAll("#cmdChecks .pick:checked")].map(c=>accounts.find(a=>String(a.id)===c.value)).filter(Boolean);
+ const out=$("cmdStatus");
+ if(!picked.length){out.innerHTML='<div class="status warn">⚠️ Centang akunnya dulu, baru pencet Kirim.</div>';out.scrollIntoView({behavior:"smooth",block:"center"});return toast("Centang akunnya dulu")}
+ out.innerHTML='<div class="status">📤 Mengirim ke '+picked.length+' Muse… tunggu, balasan bisa ~30 detik.</div>';
+ out.scrollIntoView({behavior:"smooth",block:"center"});
+ const btn=$("sendCmd");btn.disabled=true;btn.textContent="Mengirim…";
+ for(const a of picked){
+  const line=document.createElement("div");line.className="status";line.textContent="⏳ "+a.name+": nunggu balasan…";out.appendChild(line);
+  if(!hasApi(a)){await copyText(cmd);line.className="status warn";line.textContent="⚠️ "+a.name+": belum terhubung API — perintah ke-copy, tempel manual ya.";continue}
+  try{const r=await callApi(a,[{role:"user",content:cmd}]);line.className="status ok";line.textContent="✅ "+a.name+" terkirim.\n💬 Balasan: "+r.slice(0,1000)}
+  catch(e){line.className="status bad";line.textContent="❌ "+a.name+" gagal: "+e.message+" — cek server/API-nya nyala nggak."}
+  out.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+ btn.disabled=false;btn.textContent="🚀 Kirim ke Muse";
+};
+
+render();
+</script></body></html>

@@ -1,19 +1,47 @@
 /* MultiMuse — content script di muse.ai (semua frame, document_start).
-   1) Di iframe MultiMuse: tanam localStorage akun pilihan SEBELUM app Muse
-      jalan (storage iframe kepisah dari tab login).
-   2) Di tab muse.ai: jawab permintaan dump localStorage pas user pencet
-      "Simpan sesi ini". Nggak ada yang dikirim ke server mana pun. */
+   1) Iframe MultiMuse: kalau akunnya ganti, BUANG localStorage akun
+      sebelumnya dulu baru tanam punya akun pilihan. Reload akun yang sama
+      nggak diutak-atik (token hasil rotasi app tetap kepakai).
+   2) Tab muse.ai: kalau ada flag mmClearOnce (baru pencet Login sekali
+      buat akun lain), bersihin LS/SS/IndexedDB/cache sekali, lalu lapor
+      mm-clear-done biar flag mati dan login baru nggak ikut kehapus.
+   3) Tab muse.ai: jawab dump localStorage pas "Simpan sesi ini". */
 (function () {
+  function wipeLocal() {
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+    try {
+      if (indexedDB.databases) indexedDB.databases().then(ds => {
+        (ds || []).forEach(d => { try { if (d.name) indexedDB.deleteDatabase(d.name); } catch (e) {} });
+      }).catch(() => {});
+    } catch (e) {}
+    try {
+      if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+    } catch (e) {}
+  }
   try {
     if (window.top !== window) {
       chrome.storage.local.get("mmPendingLS", (r) => {
         try {
           const p = r && r.mmPendingLS;
-          if (p && p.ls) {
-            for (const k of Object.keys(p.ls)) {
-              try { localStorage.setItem(k, p.ls[k]); } catch (e) {}
-            }
+          if (!p) return;
+          let cur = "";
+          try { cur = sessionStorage.getItem("__mm_acct") || ""; } catch (e) {}
+          if (p.accountId && cur === p.accountId) return; // akun sama, jangan ganggu
+          wipeLocal();
+          if (p.ls) for (const k of Object.keys(p.ls)) {
+            try { localStorage.setItem(k, p.ls[k]); } catch (e) {}
           }
+          try { sessionStorage.setItem("__mm_acct", p.accountId || ""); } catch (e) {}
+        } catch (e) {}
+      });
+    } else {
+      chrome.storage.local.get("mmClearOnce", (r) => {
+        try {
+          const f = r && r.mmClearOnce;
+          if (!f) return;
+          if (Date.now() - (f.ts || 0) < 5 * 60 * 1000) wipeLocal();
+          chrome.runtime.sendMessage({ type: "mm-clear-done" }, () => void chrome.runtime.lastError);
         } catch (e) {}
       });
     }
@@ -21,14 +49,14 @@
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || msg.type !== "mm-dump-ls") return;
-    if (window.top !== window) return; // cuma frame utama tab login
+    if (window.top !== window) return;
     try {
       const ls = {};
       let size = 0, truncated = false;
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         const v = localStorage.getItem(k);
-        if (k == null || v == null) continue;
+        if (k == null || v == null || k === "__mm_acct") continue;
         size += k.length + v.length;
         if (size > 400000) { truncated = true; break; }
         ls[k] = v;

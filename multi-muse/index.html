@@ -118,7 +118,7 @@ Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension
 <br>1. Download <a href="https://github.com/Gadutt/multi-agent-account-manager/tree/main/multi-muse/extension" target="_blank" rel="noopener" style="color:var(--violet-deep);font-weight:800">folder extension</a> (zip-nya juga dikirim di chat), ekstrak.
 <br>2. Buka <b>chrome://extensions</b> → nyalain <b>Developer mode</b> → <b>Load unpacked</b> → pilih folder hasil ekstrak.
 <br>3. Balik ke sini, refresh. Status di atas berubah jadi <b>terpasang</b>.
-<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai sampai masuk chat → <b>jangan tutup tab itu</b>, balik sini pencet <b>Simpan sesi ini</b> (harus muncul toast cookie muse.ai + meta.com) → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.<br><b>Versi extension wajib v1.4.0 (broadcast butuh v1.4.0)</b> — status di atas nunjukin versi yang terpasang. Kalau masih v1.2.0/lebih lama: hapus extension lama, pasang zip baru, refresh halaman ini, lalu ulangi Login sekali → Simpan sesi (sesi lama cuma cookie muse.ai, kurang cookie Meta-nya).
+<br>4. Per akun: pencet <b>⋯</b> di card → <b>Login sekali (tab)</b> — cookie akun sebelumnya <b>otomatis dibersihin dulu</b> (sesi tersimpan per akun di web ini aman, nggak ikut kehapus), baru tab muse.ai kebuka buat login akun itu → login sampai masuk chat → <b>jangan tutup tab itu</b>, balik sini pencet <b>Simpan sesi ini</b> di card akun yang sama → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.<br><b>Versi extension wajib v1.5.0</b> (v1.4.0/lebih lama nggak bersihin cookie lama pas login akun lain, jadinya masuk akun sebelumnya) — status di atas nunjukin versi yang terpasang. Kalau masih lama: hapus extension lama, pasang zip baru, refresh halaman ini, lalu ulangi Login sekali → Simpan sesi per akun.
 <br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
@@ -138,6 +138,10 @@ let sel=null,frameLoaded=false,frameTimer=null;
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(accounts))}catch(e){toast("Penyimpanan penuh, avatar kegedean")}}
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+function fpOf(cookies){const t=(cookies||[]).map(c=>[c.name,c.domain,c.path,c.value].join("|")).sort().join("\n");let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(16)+"-"+t.length}
+function pendingLogin(){try{const x=JSON.parse(localStorage.getItem("multiMuse.pendingLogin")||"null");return x&&Date.now()-x.ts<36e5?x:null}catch(e){return null}}
+function setPendingLogin(a){try{a?localStorage.setItem("multiMuse.pendingLogin",JSON.stringify({id:a.id,name:a.name,ts:Date.now()})):localStorage.removeItem("multiMuse.pendingLogin")}catch(e){}}
+function dupOf(a,cookies){const fp=fpOf(cookies);return accounts.find(x=>x.id!==a.id&&x.cookies&&x.cookies.length&&(x.fp||fpOf(x.cookies))===fp)}
 function rel(ts){if(!ts)return"belum pernah";const d=Date.now()-ts;if(d<6e4)return"baru aja";if(d<36e5)return Math.floor(d/6e4)+" menit lalu";if(d<864e5)return Math.floor(d/36e5)+" jam lalu";return Math.floor(d/864e5)+" hari lalu"}
 function avaHTML(a){return `<div class="ava">${a.avatar?`<img src="${a.avatar}" alt="">`:esc((a.name||"M")[0].toUpperCase())}<i class="${a.loginMarked?"on":""}"></i></div>`}
 function render(){
@@ -183,33 +187,45 @@ function renderDetail(){
   <button class="act danger" id="dDelete">Hapus</button>
  </div>`;
  $("dOpen").onclick=()=>openInWeb(a);
- $("dTab").onclick=()=>{touch(a);window.open("https://muse.ai/","_blank","noopener")};
+ $("dTab").onclick=async()=>{
+   touch(a);
+   const w=window.open("about:blank","_blank");
+   try{if(w)w.document.write("<title>MultiMuse</title><body style=\"font-family:sans-serif;padding:24px\">Bersihin sesi akun sebelumnya dulu…</body>")}catch(e){}
+   const r=await extCall("mm-clear-cookies",null,null,a.id,15000);
+   if(!r||!r.ok){if(w)w.close();return toast("Extension v1.5.0 wajib — pasang zip baru, refresh. Login nggak dibuka biar nggak masuk akun sebelumnya")}
+   if(r.remaining>0){if(w)w.close();return toast("Cookie lama masih sisa "+r.remaining+" — pencet Login sekali lagi. Tab login nggak dibuka biar nggak masuk akun sebelumnya")}
+   setPendingLogin(a);
+   if(w)w.location.href="https://muse.ai/";else window.open("https://muse.ai/","_blank","noopener");
+   toast("Sesi lama dibersihin ("+(r.removed||0)+" cookie) — login "+a.name+" di tab itu, balik sini Simpan sesi ini")};
  $("dCopy").onclick=async()=>{if(!a.email)return toast("Email kosong");try{await navigator.clipboard.writeText(a.email);toast("Email kesalin")}catch(e){toast(a.email)}};
  $("dRename").onclick=()=>{const n=prompt("Nama baru:",a.name);if(n&&n.trim()){a.name=n.trim();save();render()}};
  $("dAvatar").onclick=()=>$("avaFile").click();
  $("dMark").onclick=()=>{a.loginMarked=!a.loginMarked;save();render()};
  $("dSaveSess").onclick=async()=>{
+   const pend=pendingLogin();
+   if(pend&&pend.id!==a.id)return toast("Login terakhir buat "+pend.name+" — simpan sesinya di card "+pend.name+", bukan "+a.name);
    const r=await extCall("mm-get-session");
-   if(!r||!r.ok)return toast("Extension belum terpasang / masih versi lama — pasang zip v1.3.0, refresh");
+   if(!r||!r.ok)return toast("Extension belum terpasang / masih versi lama — pasang zip v1.5.0, refresh");
    if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi — pencet 🔑 Login sekali (tab), login sampai masuk chat, balik sini");
    const c=r.counts||{};
    if(!c["muse.ai"])return toast("Cookie muse.ai 0 — login dulu di tab muse.ai sampai masuk chat, jangan ditutup");
-   a.cookies=r.cookies;a.ls=r.ls||null;a.savedAt=Date.now();a.loginMarked=true;save();render();
+   const dup=dupOf(a,r.cookies);
+   if(dup)return toast("⛔ Ini sesi yang sama kayak "+dup.name+" — nggak disimpan ke "+a.name+". Pencet Login sekali di card "+a.name+" (cookie lama dibersihin), login akun "+a.name+", baru Simpan sesi");
+   a.cookies=r.cookies;a.ls=r.ls||null;a.fp=fpOf(r.cookies);a.savedAt=Date.now();a.loginMarked=true;setPendingLogin(null);save();render();
    toast("Sesi "+a.name+" kesimpen: muse.ai "+(c["muse.ai"]||0)+" · meta "+(c["meta.com"]||0)+" · fb "+(c["facebook.com"]||0)+" cookie"+(r.lsKeys?(" + "+r.lsKeys+" localStorage"):" — ⚠️ localStorage kosong, tab muse.ai jangan ditutup pas simpan")+" ✅")};
  $("dImport").onclick=()=>{
    const t=prompt("Tempel JSON cookie muse.ai akun ini:");if(!t)return;
-   try{const arr=JSON.parse(t);if(!Array.isArray(arr)||!arr.length)throw 0;a.cookies=arr;a.loginMarked=true;save();render();toast("Cookie kesimpen ✅")}
+   try{const arr=JSON.parse(t);if(!Array.isArray(arr)||!arr.length)throw 0;const dup=dupOf(a,arr);if(dup)return toast("⛔ Cookie itu sama kayak sesi "+dup.name+" — nggak disimpan ke "+a.name);a.cookies=arr;a.fp=fpOf(arr);a.loginMarked=true;save();render();toast("Cookie kesimpen ✅")}
    catch(e){toast("Format cookie nggak kebaca")}};
  $("dDelete").onclick=()=>{if(confirm("Hapus akun "+a.name+" dari daftar? (sesi muse.ai di browser nggak ikut kehapus)")){accounts=accounts.filter(x=>x.id!==a.id);sel=null;save();render();toast("Akun dihapus")}};
 }
 function touch(a){accounts.forEach(x=>x.active=x.id===a.id);a.lastOpened=Date.now();save();render()}
 async function openInWeb(a){
+ if(!a.cookies||!a.cookies.length){select(a.id);return toast(a.name+" belum ada sesi tersimpan — pencet 🔑 Login sekali, login, lalu Simpan sesi ini. Chat nggak dibuka biar nggak masuk akun sebelumnya")}
  touch(a);
- if(a.cookies&&a.cookies.length){
-   const r=await extCall("mm-set-cookies",a.cookies,a.ls);
-   if(r&&r.ok)toast("Sesi "+a.name+" ditanam: "+r.ok+" cookie"+(r.fail?(" ⚠️ "+r.fail+" gagal ("+(r.failNames||[]).join(",")+")"):"")+" — langsung masuk");
-   else toast("Extension belum terpasang / versi lama — pasang zip v1.3.0, refresh, Simpan sesi ulang");
- }
+ const r=await extCall("mm-set-cookies",a.cookies,a.ls,a.id,15000);
+ if(!r||!r.ok)return toast("Extension v1.5.0 wajib — pasang zip baru, refresh. Chat nggak dibuka biar nggak masuk akun sebelumnya");
+ toast("Sesi "+a.name+" ditanam: "+r.ok+" cookie"+(r.fail?(" ⚠️ "+r.fail+" gagal ("+(r.failNames||[]).join(",")+")"):"")+" — langsung masuk");
  $("stage").className="open";$("stageName").textContent=a.name;
  $("fallback").className="";frameLoaded=false;
  const f=$("frame");f.style.display="block";
@@ -217,7 +233,7 @@ async function openInWeb(a){
  clearTimeout(frameTimer);
  frameTimer=setTimeout(()=>{if(!frameLoaded){$("fallback").className="show"}},9000);
  $("stage").scrollIntoView({behavior:"smooth"});
- toast(a.cookies&&a.cookies.length?("Buka "+a.name+" — langsung masuk"):"Belum ada sesi: pencet 🔑 Login sekali (tab), lalu Simpan sesi ini");
+ toast("Buka "+a.name+" — langsung masuk");
 }
 $("frame").addEventListener("load",()=>{frameLoaded=true;clearTimeout(frameTimer)});
 $("backBtn").onclick=()=>{$("stage").className="";$("frame").src="about:blank";render();window.scrollTo({top:0,behavior:"smooth"})};
@@ -228,7 +244,7 @@ function addAccount(){
  const name=prompt("Nama akun Muse-nya (mis. Maren):");if(!name||!name.trim())return;
  const email=prompt("Email akun itu (buat pengingat/salin):","")||"";
  const a={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name.trim(),email:email.trim(),avatar:"",loginMarked:false,active:false,lastOpened:0};
- accounts.push(a);sel=a.id;save();render();toast("Akun "+a.name+" ditambah — klik card-nya buat masuk");
+ accounts.push(a);sel=a.id;save();render();toast("Akun "+a.name+" ditambah — pencet ⋯ → Login sekali → Simpan sesi, habis itu klik card langsung masuk");
 }
 $("avaFile").onchange=e=>{
  const file=e.target.files[0],a=cur();e.target.value="";
@@ -248,14 +264,14 @@ window.addEventListener("message",ev=>{
 });
 let extVersion="";
 function extStatus(){const el=$("extStatus");if(!el||!extReady)return;
- el.textContent=extVersion&&extVersion>="1.3.0"?("Extension pendamping: ✅ terpasang v"+extVersion+".")
-  :("Extension pendamping: ⚠️ terpasang"+(extVersion?(" v"+extVersion):"")+" — INI VERSI LAMA, hapus lalu pasang zip v1.3.0, refresh halaman ini.");}
-function extCall(type,cookies,ls){
+ el.textContent=extVersion&&extVersion>="1.5.0"?("Extension pendamping: ✅ terpasang v"+extVersion+".")
+  :("Extension pendamping: ⚠️ terpasang"+(extVersion?(" v"+extVersion):"")+" — INI VERSI LAMA, hapus lalu pasang zip v1.5.0, refresh halaman ini.");}
+function extCall(type,cookies,ls,accountId,timeoutMs){
  return new Promise(res=>{
   const id=Math.random().toString(36).slice(2);
   extWaiters[id]=res;
-  window.postMessage({source:"multimuse-web",id,type,cookies,ls},"*");
-  setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},8000);
+  window.postMessage({source:"multimuse-web",id,type,cookies,ls,accountId},"*");
+  setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},timeoutMs||8000);
  });
 }
 let _p=0;const _pi=setInterval(()=>{extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extVersion=r.version||"";extStatus();clearInterval(_pi)}});if(++_p>8)clearInterval(_pi)},1500);
@@ -273,12 +289,12 @@ $("bcSend").onclick=async()=>{
  const text=$("bcText").value.trim();if(!text)return toast("Tulis pesannya dulu");
  const targets=accounts.filter(a=>a.cookies&&a.cookies.length);
  if(!targets.length)return toast("Belum ada akun dengan sesi tersimpan");
- if(!extReady)return toast("Extension belum terpasang — broadcast butuh v1.4.0");
+ if(!extReady)return toast("Extension belum terpasang — broadcast butuh v1.5.0");
  bcAbort=false;$("bcSend").disabled=true;$("bcStop").disabled=false;$("bcStatus").innerHTML="";
  for(const a of targets){
   if(bcAbort){bcRow(a,"⏹ dilewati (berhenti)");continue}
   bcRow(a,"⏳ nanem sesi…");
-  const r=await extCall("mm-set-cookies",a.cookies,a.ls);
+  const r=await extCall("mm-set-cookies",a.cookies,a.ls,a.id,15000);
   if(!r||!r.ok){bcRow(a,"❌ extension gagal nanem sesi");continue}
   touch(a);$("stage").className="open";$("stageName").textContent="📣 "+a.name;$("fallback").className="";
   const f=$("frame");f.style.display="block";frameLoaded=false;f.src="https://muse.ai/";
@@ -287,7 +303,7 @@ $("bcSend").onclick=async()=>{
   await new Promise(res=>setTimeout(res,3500));
   bcRow(a,"⌨️ ngetik + kirim…");
   const d=await typeInFrame(text);
-  bcRow(a,d&&d.ok?"✅ terkirim":("❌ gagal"+(d&&d.err?(": "+d.err):" (timeout — extension v1.4.0 udah terpasang?)")));
+  bcRow(a,d&&d.ok?"✅ terkirim":("❌ gagal"+(d&&d.err?(": "+d.err):" (timeout — extension v1.5.0 udah terpasang?)")));
   await new Promise(res=>setTimeout(res,2500));
  }
  $("bcSend").disabled=false;$("bcStop").disabled=true;toast("Broadcast selesai 📣");

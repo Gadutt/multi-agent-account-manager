@@ -48,9 +48,10 @@
     "storage",
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
-    "tabs"
+    "tabs",
+    "browsingData"
   ],
-  "version": "1.4.0",
+  "version": "1.5.0",
   "action": {
     "default_popup": "popup.html",
     "default_title": "MultiMuse",

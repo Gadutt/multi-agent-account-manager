@@ -102,6 +102,24 @@ footer button{flex:none;border:var(--border-soft);border-radius:var(--radius-pil
  box-shadow:var(--shadow-sm);transition:transform .1s,box-shadow .1s,background .15s}
 footer button:hover{background:#2a2a2a;transform:translateY(-1px);box-shadow:var(--shadow)}
 footer button:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
+/* ===== Mention/tag ala WhatsApp ===== */
+.mention{background:var(--lilac);color:var(--violet-deep);font-weight:800;border-radius:6px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.b.me .mention{background:#fff;color:var(--violet-deep)}
+.input-wrap{position:relative;flex:1;min-width:0;display:flex}
+.input-wrap input{flex:1}
+#mentionMenu{position:absolute;left:0;right:0;bottom:calc(100% + 10px);background:#fff;border:var(--border);
+ border-radius:var(--radius-lg);box-shadow:4px 4px 0 var(--line);overflow:hidden;z-index:20;display:none}
+#mentionMenu.open{display:block;animation:pop .18s cubic-bezier(.2,.8,.2,1)}
+#mentionMenu .mm-head{padding:10px 16px 6px;font-family:var(--head);font-size:11px;font-weight:800;
+ letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#mentionMenu button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 16px;border:0;
+ background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer;box-shadow:none}
+#mentionMenu button small{color:var(--muted);font-weight:600}
+#mentionMenu button.active,#mentionMenu button:hover{background:var(--lilac)}
+#mentionMenu .mm-ava{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;
+ background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;font-family:var(--head);font-weight:800;
+ border:var(--border-soft)}
+#mentionMenu button[data-name="semua"] .mm-ava{background:var(--lime);color:var(--ink)}
 /* ===== Mobile: full-bleed ala board ===== */
 @media(max-width:640px){
  body{padding:0}
@@ -157,7 +175,7 @@ footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
   </div>
   <div id="thread"></div>
   <footer>
-   <input id="msg" placeholder="Ketik pesan… /gambar <deskripsi> buat gambar" autocomplete="off">
+   <div class="input-wrap"><div id="mentionMenu" role="listbox" aria-label="Tag Muse"></div><input id="msg" placeholder="Ketik pesan… @ buat ngetag Muse" autocomplete="off"></div>
    <button id="send">Kirim ➤</button>
   </footer>
  </div>
@@ -166,13 +184,33 @@ footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
 const accounts=JSON.parse(localStorage.getItem("akunMuse.v1")||"[]");let transcript=JSON.parse(localStorage.getItem("akunMuse.room")||"[]");
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("checks").innerHTML=accounts.filter(a=>a.base&&a.key).map(a=>`<label><input type="checkbox" class="pick" value="${a.id}" checked> ${esc(a.name)}</label>`).join("")||"Belum ada akun API — import backup di halaman depan dulu.";
-function render(){$("thread").innerHTML=transcript.map(m=>m.sys?`<div class="b sys${m.text.includes("lagi ngetik")||m.text.includes("lagi bikin gambar")?" typing":""}">${esc(m.text)}</div>`:`<div class="b ${m.who==="Lu"?"me":""}"><div class="who">${esc(m.who)}</div>${m.img?`<img src="${m.img}" class="chat-img">`:esc(m.text).replace(/(https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp))/gi,'<img src="$1" class="chat-img">')}</div>`).join("");$("thread").scrollTop=1e9;localStorage.setItem("akunMuse.room",JSON.stringify(transcript))}
+const apiAccounts=accounts.filter(a=>a.base&&a.key);
+const mentionNames=[...apiAccounts.map(a=>a.name),"semua"];
+const reEsc=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function highlightMentions(html){for(const n of [...mentionNames].sort((a,b)=>b.length-a.length)){html=html.replace(new RegExp("@("+reEsc(esc(n))+")(?![\\w.-])","gi"),'<span class="mention">@$1</span>')}return html}
+function taggedAccounts(t){if(/@semua(?![\w.-])/i.test(t))return apiAccounts;const tagged=apiAccounts.filter(a=>new RegExp("@"+reEsc(a.name)+"(?![\\w.-])","i").test(t));return tagged.length?tagged:null}
+function render(){$("thread").innerHTML=transcript.map(m=>m.sys?`<div class="b sys${m.text.includes("lagi ngetik")||m.text.includes("lagi bikin gambar")?" typing":""}">${esc(m.text)}</div>`:`<div class="b ${m.who==="Lu"?"me":""}"><div class="who">${esc(m.who)}</div>${m.img?`<img src="${m.img}" class="chat-img">`:highlightMentions(esc(m.text)).replace(/(https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp))/gi,'<img src="$1" class="chat-img">')}</div>`).join("");$("thread").scrollTop=1e9;localStorage.setItem("akunMuse.room",JSON.stringify(transcript))}
 async function callApi(a,prompt){let account_id=a.account_id||null;if(!account_id&&a.email){try{const r=await fetch(a.base.replace(/\/v1$/,"")+"/admin/accounts",{headers:{Authorization:"Bearer "+a.key}});const j=await r.json();account_id=(j.accounts||[]).find(x=>x.label===a.email)?.id||null}catch(e){}}
 let res;for(let i=0;i<2;i++){try{res=await fetch(a.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+a.key},body:JSON.stringify({model:a.model||"muse-spark",messages:[{role:"user",content:prompt}],account_id})});break}catch(e){if(i===1)throw e;await new Promise(r=>setTimeout(r,3000))}}if(!res.ok)throw new Error("HTTP "+res.status);const j=await res.json();return j.choices?.[0]?.message?.content||"(kosong)"}
-$("send").onclick=async()=>{const t=$("msg").value.trim();if(!t)return;$("msg").value="";const picked=[...document.querySelectorAll(".pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(Boolean);transcript.push({who:"Lu",text:t});render();
+$("send").onclick=async()=>{const t=$("msg").value.trim();if(!t)return;$("msg").value="";closeMention();const checked=[...document.querySelectorAll(".pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(Boolean);const picked=taggedAccounts(t)||checked;transcript.push({who:"Lu",text:t});render();
 if(t.startsWith("/gambar ")){const a=picked[0];transcript.push({sys:true,text:a.name+" lagi bikin gambar…"});render();try{const r=await fetch(a.base+"/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+a.key},body:JSON.stringify({prompt:t.slice(8),model:"muse-image"})});const j=await r.json();let url=j.data?.[0]?.url||"";if(url&&url.startsWith("/"))url=a.base.replace(/\/v1$/,"")+url;transcript=transcript.filter(m=>!m.sys);transcript.push({who:a.name,img:url,text:"[gambar]"})}catch(e){transcript.push({sys:true,text:"Gagal gambar: "+e.message})}render();return}
-for(const a of picked){transcript.push({sys:true,text:a.name+" lagi ngetik…"});render();const h=transcript.filter(m=>!m.sys).slice(-12).map(m=>m.who+": "+m.text).join("\n");try{transcript.push({who:a.name,text:await callApi(a,`Kamu ${a.name}, lagi di grup chat WhatsApp bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}).\n${h}\nBales sebagai ${a.name}, singkat natural kayak grup WhatsApp. Kalau diminta screenshot/gambar bukti: ambil screenshotnya, upload jadi link publik, sertakan link gambarnya (https://...png) di balasan.`)})}catch(e){transcript.push({sys:true,text:a.name+" gagal: "+e.message})}transcript=transcript.filter(m=>!(m.sys&&m.text.includes("lagi ngetik")));render()}};
-$("msg").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});render();
+for(const a of picked){transcript.push({sys:true,text:a.name+" lagi ngetik…"});render();const h=transcript.filter(m=>!m.sys).slice(-12).map(m=>m.who+": "+m.text).join("\n");try{transcript.push({who:a.name,text:await callApi(a,`Kamu ${a.name}, lagi di grup chat WhatsApp bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}).\n${h}\n${taggedAccounts(t)?"Lu ditag/dipanggil di pesan terakhir, jadi bales ya. ":""}Bales sebagai ${a.name}, singkat natural kayak grup WhatsApp. Kalau diminta screenshot/gambar bukti: ambil screenshotnya, upload jadi link publik, sertakan link gambarnya (https://...png) di balasan.`)})}catch(e){transcript.push({sys:true,text:a.name+" gagal: "+e.message})}transcript=transcript.filter(m=>!(m.sys&&m.text.includes("lagi ngetik")));render()}};
+let mmItems=[],mmActive=0,mmStart=-1;
+function closeMention(){$("mentionMenu").classList.remove("open");$("mentionMenu").innerHTML="";mmItems=[];mmStart=-1}
+function pickMention(name){const inp=$("msg"),caret=inp.selectionStart??inp.value.length;if(mmStart<0)return;const before=inp.value.slice(0,mmStart),after=inp.value.slice(caret);inp.value=before+"@"+name+" "+after;const pos=(before+"@"+name+" ").length;closeMention();inp.focus();inp.setSelectionRange(pos,pos)}
+function updateMention(){const inp=$("msg"),caret=inp.selectionStart??inp.value.length;const m=inp.value.slice(0,caret).match(/(^|\s)@([\w.-]*)$/);if(!m){closeMention();return}mmStart=caret-m[0].length+m[1].length;const q=m[2].toLowerCase();mmItems=mentionNames.filter(n=>n.toLowerCase().includes(q));if(!mmItems.length){closeMention();return}mmActive=Math.min(mmActive,mmItems.length-1);
+$("mentionMenu").innerHTML='<div class="mm-head">Tag Muse</div>'+mmItems.map((n,i)=>`<button type="button" role="option" data-name="${esc(n)}" class="${i===mmActive?"active":""}"><span class="mm-ava">${esc(n==="semua"?"@":n[0].toUpperCase())}</span>@${esc(n)}${n==="semua"?" <small>semua Muse bales</small>":""}</button>`).join("");
+$("mentionMenu").classList.add("open");
+[...$("mentionMenu").querySelectorAll("button")].forEach(b=>b.addEventListener("mousedown",e=>{e.preventDefault();pickMention(b.dataset.name)}))}
+$("msg").addEventListener("input",()=>{mmActive=0;updateMention()});
+$("msg").addEventListener("click",updateMention);
+$("msg").addEventListener("blur",()=>setTimeout(closeMention,150));
+$("msg").addEventListener("keydown",e=>{const open=$("mentionMenu").classList.contains("open");
+if(open&&e.key==="ArrowDown"){e.preventDefault();mmActive=(mmActive+1)%mmItems.length;updateMention();return}
+if(open&&e.key==="ArrowUp"){e.preventDefault();mmActive=(mmActive-1+mmItems.length)%mmItems.length;updateMention();return}
+if(open&&(e.key==="Enter"||e.key==="Tab")){e.preventDefault();pickMention(mmItems[mmActive]);return}
+if(open&&e.key==="Escape"){e.preventDefault();closeMention();return}
+if(e.key==="Enter")$("send").click()});render();
 </script>
 </body>
 </html>

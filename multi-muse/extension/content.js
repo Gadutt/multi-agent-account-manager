@@ -10,3 +10,4 @@ window.addEventListener("message", (ev) => {
   });
 });
 window.postMessage({ source: "multimuse-ext", type: "mm-ready" }, "*");
+let _n=0;const _iv=setInterval(()=>{window.postMessage({source:"multimuse-ext",type:"mm-ready"},"*");if(++_n>10)clearInterval(_iv)},500);

@@ -151,6 +151,19 @@ footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
 #checks label{max-width:100%}
 @media(max-width:640px){.b{max-width:88%}footer button{padding:13px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Attach + VN ala WhatsApp */
+footer .icon-btn{padding:12px 14px;background:#fff;color:var(--ink);font-size:18px;line-height:1}
+footer .icon-btn.rec{background:#ff5d5d;color:#fff;animation:typingPulse 1s infinite}
+#pending{display:none;align-items:center;gap:12px;padding:10px 16px;background:var(--lilac);border-top:var(--border-soft);font-size:13.5px;font-weight:700}
+#pending.show{display:flex}
+#pending img{width:52px;height:52px;object-fit:cover;border:var(--border-soft);border-radius:var(--radius-md)}
+#pending audio{height:36px;max-width:55%}
+#pending .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+#pending button{border:var(--border-soft);border-radius:var(--radius-pill);background:#fff;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.file-card{display:flex;gap:10px;align-items:center;background:#fff;border:var(--border-soft);border-radius:var(--radius-md);padding:10px 12px;margin-top:6px;color:var(--ink);text-decoration:none;font-weight:700}
+.b audio{display:block;width:240px;max-width:100%;margin-top:6px}
+.att-note{font-size:12px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -174,8 +187,12 @@ footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
    <div id="checks"></div>
   </div>
   <div id="thread"></div>
+  <div id="pending"></div>
   <footer>
+   <button id="attach" class="icon-btn" title="Kirim foto/file" aria-label="Kirim foto atau file">📎</button>
+   <input id="file" type="file" hidden>
    <div class="input-wrap"><div id="mentionMenu" role="listbox" aria-label="Tag Muse"></div><input id="msg" placeholder="Ketik pesan… @ buat ngetag Muse" autocomplete="off"></div>
+   <button id="mic" class="icon-btn" title="Voice note" aria-label="Rekam voice note">🎤</button>
    <button id="send">Kirim ➤</button>
   </footer>
  </div>
@@ -189,12 +206,45 @@ const mentionNames=[...apiAccounts.map(a=>a.name),"semua"];
 const reEsc=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 function highlightMentions(html){for(const n of [...mentionNames].sort((a,b)=>b.length-a.length)){html=html.replace(new RegExp("@("+reEsc(esc(n))+")(?![\\w.-])","gi"),'<span class="mention">@$1</span>')}return html}
 function taggedAccounts(t){if(/@semua(?![\w.-])/i.test(t))return apiAccounts;const tagged=apiAccounts.filter(a=>new RegExp("@"+reEsc(a.name)+"(?![\\w.-])","i").test(t));return tagged.length?tagged:null}
-function render(){$("thread").innerHTML=transcript.map(m=>m.sys?`<div class="b sys${m.text.includes("lagi ngetik")||m.text.includes("lagi bikin gambar")?" typing":""}">${esc(m.text)}</div>`:`<div class="b ${m.who==="Lu"?"me":""}"><div class="who">${esc(m.who)}</div>${m.img?`<img src="${m.img}" class="chat-img">`:highlightMentions(esc(m.text)).replace(/(https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp))/gi,'<img src="$1" class="chat-img">')}</div>`).join("");$("thread").scrollTop=1e9;localStorage.setItem("akunMuse.room",JSON.stringify(transcript))}
-async function callApi(a,prompt){let account_id=a.account_id||null;if(!account_id&&a.email){try{const r=await fetch(a.base.replace(/\/v1$/,"")+"/admin/accounts",{headers:{Authorization:"Bearer "+a.key}});const j=await r.json();account_id=(j.accounts||[]).find(x=>x.label===a.email)?.id||null}catch(e){}}
-let res;for(let i=0;i<2;i++){try{res=await fetch(a.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+a.key},body:JSON.stringify({model:a.model||"muse-spark",messages:[{role:"user",content:prompt}],account_id})});break}catch(e){if(i===1)throw e;await new Promise(r=>setTimeout(r,3000))}}if(!res.ok)throw new Error("HTTP "+res.status);const j=await res.json();return j.choices?.[0]?.message?.content||"(kosong)"}
-$("send").onclick=async()=>{const t=$("msg").value.trim();if(!t)return;$("msg").value="";closeMention();const checked=[...document.querySelectorAll(".pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(Boolean);const picked=taggedAccounts(t)||checked;transcript.push({who:"Lu",text:t});render();
+function attHtml(m){const a=m.att;if(!a)return"";if(a.kind==="image"&&a.data)return`<img src="${a.data}" class="chat-img" alt="${esc(a.name)}">`;if(a.kind==="audio"&&a.data)return`<audio controls src="${a.data}"></audio><div class="att-note">🎤 VN ${a.dur?Math.round(a.dur)+" dtk":""}${a.transcript?" · \u201c"+esc(a.transcript)+"\u201d":""}</div>`;if(a.data)return`<a class="file-card" href="${a.data}" download="${esc(a.name)}">📄 <span>${esc(a.name)}<br><small>${Math.round(a.size/1024)} KB · ketuk buat unduh</small></span></a>`;return`<div class="file-card">📄 ${esc(a.name)} (file nggak kesimpen)</div>`}
+function saveRoom(){try{localStorage.setItem("akunMuse.room",JSON.stringify(transcript))}catch(e){for(const m of transcript){if(m.att&&m.att.data){delete m.att.data;try{localStorage.setItem("akunMuse.room",JSON.stringify(transcript));return}catch(_){}}}transcript=transcript.slice(-30);try{localStorage.setItem("akunMuse.room",JSON.stringify(transcript))}catch(_){}}}
+function render(){$("thread").innerHTML=transcript.map(m=>m.sys?`<div class="b sys${m.text.includes("lagi ngetik")||m.text.includes("lagi bikin gambar")?" typing":""}">${esc(m.text)}</div>`:`<div class="b ${m.who==="Lu"?"me":""}"><div class="who">${esc(m.who)}</div>${attHtml(m)}${m.img?`<img src="${m.img}" class="chat-img">`:highlightMentions(esc(m.text||"")).replace(/(https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp))/gi,'<img src="$1" class="chat-img">')}</div>`).join("");$("thread").scrollTop=1e9;saveRoom()}
+async function callApi(a,prompt,imgData){let account_id=a.account_id||null;if(!account_id&&a.email){try{const r=await fetch(a.base.replace(/\/v1$/,"")+"/admin/accounts",{headers:{Authorization:"Bearer "+a.key}});const j=await r.json();account_id=(j.accounts||[]).find(x=>x.label===a.email)?.id||null}catch(e){}}
+let res;for(let i=0;i<2;i++){try{res=await fetch(a.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+a.key},body:JSON.stringify({model:a.model||"muse-spark",messages:[{role:"user",content:imgData?[{type:"text",text:prompt},{type:"image_url",image_url:{url:imgData}}]:prompt}],account_id})});break}catch(e){if(i===1)throw e;await new Promise(r=>setTimeout(r,3000))}}if(!res.ok&&imgData)return callApi(a,prompt+"\n(Gambar terlampir tapi API nggak dukung lihat gambar — bales berdasarkan konteks aja.)");if(!res.ok)throw new Error("HTTP "+res.status);const j=await res.json();return j.choices?.[0]?.message?.content||"(kosong)"}
+$("send").onclick=async()=>{const t=$("msg").value.trim();if(!t&&!pendingAtt)return;$("msg").value="";const att=pendingAtt;clearPending();closeMention();const checked=[...document.querySelectorAll(".pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(Boolean);const picked=taggedAccounts(t)||checked;transcript.push({who:"Lu",text:t,...(att?{att}:{})});render();
 if(t.startsWith("/gambar ")){const a=picked[0];transcript.push({sys:true,text:a.name+" lagi bikin gambar…"});render();try{const r=await fetch(a.base+"/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+a.key},body:JSON.stringify({prompt:t.slice(8),model:"muse-image"})});const j=await r.json();let url=j.data?.[0]?.url||"";if(url&&url.startsWith("/"))url=a.base.replace(/\/v1$/,"")+url;transcript=transcript.filter(m=>!m.sys);transcript.push({who:a.name,img:url,text:"[gambar]"})}catch(e){transcript.push({sys:true,text:"Gagal gambar: "+e.message})}render();return}
-for(const a of picked){transcript.push({sys:true,text:a.name+" lagi ngetik…"});render();const h=transcript.filter(m=>!m.sys).slice(-12).map(m=>m.who+": "+m.text).join("\n");try{transcript.push({who:a.name,text:await callApi(a,`Kamu ${a.name}, lagi di grup chat WhatsApp bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}).\n${h}\n${taggedAccounts(t)?"Lu ditag/dipanggil di pesan terakhir, jadi bales ya. ":""}Bales sebagai ${a.name}, singkat natural kayak grup WhatsApp. Kalau diminta screenshot/gambar bukti: ambil screenshotnya, upload jadi link publik, sertakan link gambarnya (https://...png) di balasan.`)})}catch(e){transcript.push({sys:true,text:a.name+" gagal: "+e.message})}transcript=transcript.filter(m=>!(m.sys&&m.text.includes("lagi ngetik")));render()}};
+for(const a of picked){transcript.push({sys:true,text:a.name+" lagi ngetik…"});render();const h=transcript.filter(m=>!m.sys).slice(-12).map(m=>m.who+": "+(m.text||"")+(m.att?` [${m.att.kind==="image"?"foto":m.att.kind==="audio"?"VN":"file"}: ${m.att.name}${m.att.transcript?" — transkrip: "+m.att.transcript:""}]`:"")).join("\n");try{transcript.push({who:a.name,text:await callApi(a,`Kamu ${a.name}, lagi di grup chat WhatsApp bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}).\n${h}\n${taggedAccounts(t)?"Lu ditag/dipanggil di pesan terakhir, jadi bales ya. ":""}Bales sebagai ${a.name}, singkat natural kayak grup WhatsApp. Kalau diminta screenshot/gambar bukti: ambil screenshotnya, upload jadi link publik, sertakan link gambarnya (https://...png) di balasan.${att?` User baru kirim ${att.kind==="image"?"foto":att.kind==="audio"?"voice note":"file"} (${att.name})${att.transcript?", transkripnya: "+att.transcript:""} — komentari/bales soal itu.`:""}`,att&&att.kind==="image"?att.data:null)})}catch(e){transcript.push({sys:true,text:a.name+" gagal: "+e.message})}transcript=transcript.filter(m=>!(m.sys&&m.text.includes("lagi ngetik")));render()}};
+
+let pendingAtt=null;
+function clearPending(){pendingAtt=null;$("pending").className="";$("pending").innerHTML=""}
+function showPending(){const a=pendingAtt;if(!a)return clearPending();$("pending").className="show";
+$("pending").innerHTML=(a.kind==="image"?`<img src="${a.data}">`:a.kind==="audio"?`<audio controls src="${a.data}"></audio>`:"📄")+`<span class="grow">${esc(a.name)} · ${Math.round(a.size/1024)} KB${a.transcript?"<br>“"+esc(a.transcript)+"”":""}<br><small>Tulis caption/tag lalu Kirim, atau langsung Kirim.</small></span><button id="pendX" type="button">✕ Batal</button>`;
+$("pendX").onclick=clearPending;$("msg").focus()}
+const readDataURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+async function compressImage(f){const url=URL.createObjectURL(f);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+const scale=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);let q=.82,data=c.toDataURL("image/jpeg",q);
+while(data.length>900000&&q>.4){q-=.15;data=c.toDataURL("image/jpeg",q)}return data}finally{URL.revokeObjectURL(url)}}
+$("attach").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];$("file").value="";if(!f)return;
+try{if(f.type.startsWith("image/")){const data=await compressImage(f);pendingAtt={kind:"image",name:f.name||"foto.jpg",type:"image/jpeg",size:Math.round(data.length*.75),data}}
+else if(f.type.startsWith("audio/")){if(f.size>1200000)return alert("Audio kegedean (maks ~1,2 MB).");pendingAtt={kind:"audio",name:f.name,type:f.type,size:f.size,data:await readDataURL(f)}}
+else{if(f.size>1000000)return alert("File kegedean (maks 1 MB biar kesimpen di browser).");pendingAtt={kind:"file",name:f.name,type:f.type,size:f.size,data:await readDataURL(f)}}
+showPending()}catch(e){alert("Gagal baca file: "+e.message)}};
+let recorder=null,recChunks=[],recStart=0,recTimer=null,recog=null,recTranscript="";
+$("mic").onclick=async()=>{if(recorder&&recorder.state==="recording"){recorder.stop();return}
+try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];recTranscript="";
+recorder=new MediaRecorder(stream);recStart=Date.now();
+recorder.ondataavailable=e=>e.data.size&&recChunks.push(e.data);
+recorder.onstop=async()=>{clearInterval(recTimer);$("mic").classList.remove("rec");$("mic").textContent="🎤";stream.getTracks().forEach(t=>t.stop());try{recog&&recog.stop()}catch(e){}
+const blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});const dur=(Date.now()-recStart)/1000;
+if(blob.size>1200000)return alert("VN kegedean, rekam lebih pendek ya.");
+pendingAtt={kind:"audio",name:"vn-"+new Date().toISOString().slice(11,19).replaceAll(":","")+".webm",type:blob.type,size:blob.size,dur,transcript:recTranscript.trim(),data:await readDataURL(blob)};showPending()};
+recorder.start();$("mic").classList.add("rec");
+const tick=()=>{$("mic").textContent="⏹ "+Math.floor((Date.now()-recStart)/1000)+"s";if(Date.now()-recStart>60000)recorder.stop()};tick();recTimer=setInterval(tick,500);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){try{recog=new SR();recog.lang="id-ID";recog.continuous=true;recog.interimResults=false;recog.onresult=e=>{for(const r of e.results)if(r.isFinal)recTranscript+=r[0].transcript+" "};recog.start()}catch(e){}}
+}catch(e){alert("Mic nggak bisa diakses: "+e.message)}};
 let mmItems=[],mmActive=0,mmStart=-1;
 function closeMention(){$("mentionMenu").classList.remove("open");$("mentionMenu").innerHTML="";mmItems=[];mmStart=-1}
 function pickMention(name){const inp=$("msg"),caret=inp.selectionStart??inp.value.length;if(mmStart<0)return;const before=inp.value.slice(0,mmStart),after=inp.value.slice(caret);inp.value=before+"@"+name+" "+after;const pos=(before+"@"+name+" ").length;closeMention();inp.focus();inp.setSelectionRange(pos,pos)}

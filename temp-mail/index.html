@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temp Mail — Simpan Selamanya</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ecebfb;--frame:#111;--surface:#f7f7f5;--card:#fff;--ink:#111;--muted:#6b6b6b;--lime:#e2f24a;--violet:#8b7cf6;--violet-deep:#6c5ce7;--lilac:#e6e2ff;--peach:#fff1c9;--pink:#ff8fab}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 500px at 10% 0,#f3f1ff,transparent),var(--bg);padding:clamp(8px,2.5vw,28px)}
+h1,h2{font-family:"Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:0}
+.wrap{max-width:900px;margin:auto;background:var(--frame);border-radius:28px;padding:0 10px 10px;box-shadow:0 30px 60px -30px rgba(40,30,120,.45)}
+.nav{display:flex;align-items:center;padding:16px 14px;color:#fff}.logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:24px}.logo span{color:var(--lime)}
+.tag{margin-left:auto;background:#2a2a2a;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700}
+.panel{background:var(--surface);border-radius:22px;padding:18px}
+.hero{background:var(--lilac);border:1.5px solid #111;border-radius:20px;box-shadow:0 2px 0 #111;padding:18px;margin-bottom:14px}
+.hero p{color:#444;margin:6px 0 0;font-size:14px}
+.card{background:var(--card);border:1.5px solid #111;border-radius:18px;box-shadow:0 2px 0 #111;padding:16px;margin-bottom:14px}
+button{font:inherit;font-weight:700;border:1.5px solid #111;border-radius:999px;padding:10px 16px;background:#fff;cursor:pointer;box-shadow:0 2px 0 #111}
+button:active{transform:translateY(2px);box-shadow:none}
+.primary{background:#111;color:#fff}.lime{background:var(--lime)}.violet{background:var(--violet);color:#fff}
+input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding:11px 13px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.addr{display:flex;gap:8px;align-items:center;padding:12px;border:1.5px solid #111;border-radius:14px;margin-bottom:8px;background:#fff;cursor:pointer}
+.addr.active{background:var(--peach)}
+.addr .a{font-weight:800;word-break:break-all}.addr small{color:var(--muted)}
+.badge{background:var(--lime);border:1.5px solid #111;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.msg{padding:13px;border:1.5px solid #111;border-radius:14px;margin-bottom:8px;background:#fff;cursor:pointer}
+.msg.unread{background:var(--lilac)}
+.msg .from{font-weight:800}.msg .subj{font-weight:600}.msg small{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+#reader{display:none}#readerBody{white-space:pre-wrap;word-break:break-word;background:#fff;border:1.5px solid #111;border-radius:14px;padding:14px;max-height:55vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;transition:.25s;z-index:9;max-width:92vw;text-align:center}
+#toast.show{transform:translateX(-50%)}
+.note{font-size:12.5px;color:var(--muted)}
+.spin{display:inline-block;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<div class="wrap">
+ <div class="nav"><div class="logo">tempmail<span>.</span></div><div class="tag">✉️ tersimpan di browser</div></div>
+ <div class="panel">
+  <div class="hero"><h1>Email sementara, nggak hilang.</h1>
+  <p>Bikin alamat, pakai buat daftar apa aja. Alamat + isi inbox kesimpan di browser ini — refresh nggak bakal hilang.</p></div>
+
+  <div class="card">
+   <div class="row"><input id="custom" class="grow" placeholder="Nama custom (opsional), mis. gadut123">
+   <button class="lime" id="create">＋ Bikin alamat</button></div>
+   <p class="note">Kosongin nama = dibikinin acak. Domain dari mail.tm.</p>
+   <div id="addrs"></div>
+  </div>
+
+  <div class="card">
+   <div class="row"><h2 class="grow">📥 Inbox</h2><span id="cur" class="badge">belum ada alamat</span>
+   <button id="refresh">↻ Refresh</button></div>
+   <p class="note" id="status">Auto-refresh tiap 15 detik.</p>
+   <input id="search" placeholder="Cari pengirim / subjek…" style="margin-bottom:10px">
+   <div id="inbox"><div class="empty">Bikin alamat dulu, terus pakai buat daftar — email masuk muncul di sini.</div></div>
+  </div>
+
+  <div class="card" id="reader">
+   <div class="row"><h2 class="grow" id="rSubj"></h2><button id="closeReader">✕ Tutup</button></div>
+   <p class="note" id="rMeta"></p><div id="readerBody"></div>
+  </div>
+
+  <p class="note">Catatan jujur: alamat dari provider mail.tm bisa kedaluwarsa suatu saat, tapi salinan pesan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
+ </div>
+</div><div id="toast"></div>
+<script>
+const API="https://api.mail.tm",K="tempMail.v1";
+let state=JSON.parse(localStorage.getItem(K)||'{"accounts":[],"active":null,"cache":{}}');
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(){localStorage.setItem(K,JSON.stringify(state))}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+async function api(path,opts={},token){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opts.headers||{})}});if(!r.ok)throw new Error("HTTP "+r.status);return r.status===204?null:r.json()}
+const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+async function create(){
+ const btn=$("create");btn.disabled=true;btn.textContent="⏳ Bikin…";
+ try{
+  const dom=(await api("/domains"))["hydra:member"].find(d=>d.isActive).domain;
+  const name=($("custom").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"")||"user"+rand(8));
+  const address=name+"@"+dom,password=rand(16)+"A1!";
+  await api("/accounts",{method:"POST",body:JSON.stringify({address,password})});
+  const {token}=await api("/token",{method:"POST",body:JSON.stringify({address,password})});
+  state.accounts.push({address,password,token,created:Date.now()});state.active=address;save();render();toast("Alamat jadi: "+address);refresh();
+ }catch(e){toast("Gagal bikin alamat ("+e.message+"). Coba nama lain.")}
+ btn.disabled=false;btn.textContent="＋ Bikin alamat";
+}
+function active(){return state.accounts.find(a=>a.address===state.active)}
+function render(){
+ $("addrs").innerHTML=state.accounts.length?state.accounts.map(a=>`
+  <div class="addr ${a.address===state.active?"active":""}" onclick="pick('${a.address}')">
+   <div class="grow"><div class="a">${esc(a.address)}</div><small>${(state.cache[a.address]||[]).length} pesan tersimpan</small></div>
+   <button onclick="event.stopPropagation();copyAddr('${a.address}')">Salin</button>
+   <button onclick="event.stopPropagation();delAddr('${a.address}')">Hapus</button></div>`).join("")
+  :'<div class="empty">Belum ada alamat tersimpan.</div>';
+ $("cur").textContent=state.active||"belum ada alamat";renderInbox();
+}
+window.pick=a=>{state.active=a;save();render();refresh()};
+window.copyAddr=async a=>{await navigator.clipboard.writeText(a);toast("Alamat ke-copy")};
+window.delAddr=a=>{if(!confirm("Hapus alamat "+a+" dari simpanan?"))return;state.accounts=state.accounts.filter(x=>x.address!==a);delete state.cache[a];if(state.active===a)state.active=state.accounts[0]?.address||null;save();render();toast("Alamat dihapus")};
+async function refresh(){
+ const a=active();if(!a)return;
+ $("status").innerHTML='<span class="spin">↻</span> Ngecek inbox…';
+ try{
+  let list;try{list=await api("/messages",{},a.token)}catch(e){const {token}=await api("/token",{method:"POST",body:JSON.stringify({address:a.address,password:a.password})});a.token=token;list=await api("/messages",{},token)}
+  const msgs=list["hydra:member"]||[];
+  const cached=state.cache[a.address]||[];const byId={};cached.forEach(m=>byId[m.id]=m);
+  msgs.forEach(m=>{byId[m.id]={...byId[m.id],id:m.id,from:m.from?.address||"",subject:m.subject||"(tanpa subjek)",intro:m.intro||"",seen:m.seen,createdAt:m.createdAt}});
+  state.cache[a.address]=Object.values(byId).sort((x,y)=>new Date(y.createdAt)-new Date(x.createdAt));save();render();
+  $("status").textContent="Terakhir dicek "+new Date().toLocaleTimeString("id-ID")+" · auto-refresh 15 detik";
+ }catch(e){$("status").textContent="Gagal ngecek ("+e.message+") — pesan tersimpan tetap ditampilkan.";renderInbox()}
+}
+function renderInbox(){
+ const a=active();const q=$("search").value.toLowerCase();
+ const msgs=(a?state.cache[a.address]||[]:[]).filter(m=>(m.from+m.subject).toLowerCase().includes(q));
+ $("inbox").innerHTML=msgs.length?msgs.map(m=>`
+  <div class="msg ${m.seen?"":"unread"}" onclick="openMsg('${m.id}')">
+   <div class="from">${esc(m.from)}</div><div class="subj">${esc(m.subject)}</div>
+   <small>${esc(m.intro)} · ${new Date(m.createdAt).toLocaleString("id-ID")}</small></div>`).join("")
+  :'<div class="empty">Inbox kosong. Email yang masuk bakal muncul + kesimpan di sini.</div>';
+}
+window.openMsg=async id=>{
+ const a=active();let m=(state.cache[a.address]||[]).find(x=>x.id===id);if(!m)return;
+ if(!m.text){try{const full=await api("/messages/"+id,{},a.token);m.text=full.text||(full.html?full.html.join("\n").replace(/<[^>]+>/g," "):"");m.seen=true;save()}catch(e){m.text=m.intro||"(gagal ambil isi)"}}
+ $("rSubj").textContent=m.subject;$("rMeta").textContent="Dari: "+m.from+" · "+new Date(m.createdAt).toLocaleString("id-ID");
+ $("readerBody").textContent=m.text;$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();
+};
+$("create").onclick=create;$("refresh").onclick=refresh;$("search").oninput=renderInbox;
+$("closeReader").onclick=()=>$("reader").style.display="none";
+render();refresh();setInterval(refresh,15000);
+</script></body></html>

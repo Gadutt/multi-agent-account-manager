@@ -3,131 +3,237 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Akun Muse</title>
+<meta name="theme-color" content="#0d0a1a">
+<title>Akun Muse — Manager</title>
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1c1a17;--muted:#6f6a61;--line:#e5e0d5;--accent:#7c3aed;--accent2:#a78bfa;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-.wrap{max-width:760px;margin:0 auto;padding:16px 14px 60px}
-header{padding:22px 4px 8px}h1{margin:0;font-size:30px;letter-spacing:-.5px}header p{color:var(--muted);margin:6px 0 0;font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.card h2{margin:0 0 10px;font-size:17px}
-label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
-input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
-textarea{min-height:84px;resize:vertical}
-button{border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;background:#efece4;color:var(--ink)}
-button.primary{background:var(--accent);color:#fff}button.ghost{background:transparent;border:1px solid var(--line)}
-button:active{transform:scale(.98)}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
-.acct{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}
-.acct .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.acct .name{font-weight:700;font-size:16px}.acct .email{color:var(--muted);font-size:13px;word-break:break-all}
-.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
-.badge.api{background:#dcfce7;color:var(--ok)}.badge.noapi{background:#fef3c7;color:var(--warn)}
-.acct .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.acct .actions button{flex:1;padding:9px 6px;font-size:13px}
-.checkline{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:14px}
-.checkline input{width:18px;height:18px;flex:none}
-.status{font-size:14px;margin-top:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
-.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}.status.warn{color:var(--warn)}
-#cmdStatus{margin-top:12px;border:2px dashed var(--accent2);background:#f5f3ff;border-radius:12px;padding:12px 14px;min-height:56px}
-#cmdStatus:empty::before{content:"💬 Status & balasan Muse bakal muncul di sini setelah lu pencet Kirim.";color:var(--muted);font-size:14px}
-#cmdStatus .status:first-child{margin-top:0}
+:root{
+ --bg:#0d0a1a;--bg2:#15102a;--card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.07);
+ --ink:#f3f0ff;--muted:#a79fc4;--line:rgba(167,139,250,.18);
+ --accent:#8b5cf6;--accent2:#c084fc;--accent3:#6366f1;
+ --ok:#34d399;--bad:#f87171;--warn:#fbbf24;--radius:20px;
+ --shadow:0 18px 44px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+ background:
+  radial-gradient(900px 480px at 85% -10%,rgba(139,92,246,.38),transparent 60%),
+  radial-gradient(700px 420px at -10% 12%,rgba(99,102,241,.28),transparent 60%),
+  radial-gradient(600px 500px at 50% 115%,rgba(192,132,252,.16),transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));
+ min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:18px 14px 72px}
+/* ===== Hero ===== */
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:26px;padding:26px 22px 22px;
+ background:linear-gradient(135deg,rgba(139,92,246,.30),rgba(99,102,241,.14) 55%,rgba(255,255,255,.04));
+ box-shadow:var(--shadow)}
+.hero::after{content:"🪄";position:absolute;right:10px;top:-14px;font-size:118px;opacity:.14;transform:rotate(14deg);pointer-events:none}
+.hero .kicker{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--accent2)}
+.hero h1{margin:6px 0 6px;font-size:34px;letter-spacing:-.8px;line-height:1.05}
+.hero h1 .grad{background:linear-gradient(90deg,#e9d5ff,#a78bfa,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#d6cff5;margin:0;font-size:14px;line-height:1.55;max-width:560px}
+.stats{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.stat{flex:1;min-width:104px;background:rgba(13,10,26,.45);border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(6px)}
+.stat b{display:block;font-size:24px;line-height:1}
+.stat span{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.stat .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 10px var(--ok)}
+/* ===== Cards & sections ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:16px 0;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.card.hero-card{border-color:rgba(167,139,250,.45);background:linear-gradient(180deg,rgba(139,92,246,.16),var(--card) 46%)}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sec-ico{width:40px;height:40px;flex:none;display:grid;place-items:center;font-size:19px;border-radius:13px;
+ background:linear-gradient(135deg,var(--accent),var(--accent3));box-shadow:0 8px 20px rgba(139,92,246,.45)}
+.sec-head h2{margin:0;font-size:18px;letter-spacing:-.3px}
+.sec-head small{display:block;color:var(--muted);font-size:12px;margin-top:2px;font-weight:400}
+label{font-size:13px;color:var(--muted);display:block;margin:12px 0 5px;font-weight:600}
+input,textarea,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;font-size:15px;
+ background:rgba(13,10,26,.55);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:#7d76a3}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.28)}
+textarea{min-height:92px;resize:vertical;line-height:1.5}
+select option{background:#1b1533;color:var(--ink)}
+button{border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;
+ background:var(--card2);color:var(--ink);transition:transform .08s,filter .15s,background .15s}
+button:hover{filter:brightness(1.18)}button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent3));border-color:transparent;color:#fff;
+ box-shadow:0 10px 26px rgba(124,58,237,.45)}
+button.ghost{background:transparent}
+button.danger{color:var(--bad)}
 button:disabled{opacity:.55;cursor:wait}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#1c1a17;color:#fff;padding:12px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:50;max-width:92vw;text-align:center}
-#toast.show{transform:translateX(-50%)}
-.transcript{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.msg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.msg .who{font-weight:700;font-size:12px;margin-bottom:3px;opacity:.75}
-.msg.left{align-self:flex-start;background:#f1ede3;border-bottom-left-radius:4px}
-.msg.right{align-self:flex-end;background:#ede9fe;border-bottom-right-radius:4px}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+.hidden{display:none!important}
+/* ===== Broadcast ===== */
+#cmd{font-size:16px;min-height:104px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.checkline{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;
+ font-size:14px;font-weight:600;background:rgba(13,10,26,.4);cursor:pointer;margin:0;color:var(--ink)}
+.checkline:has(input:checked){border-color:var(--accent);background:rgba(139,92,246,.20)}
+.checkline input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.checkline small{color:var(--warn);font-weight:600}
+#cmdStatus{margin-top:14px;border:1.5px dashed rgba(192,132,252,.55);background:rgba(88,28,135,.22);
+ border-radius:16px;padding:14px 16px;min-height:60px}
+#cmdStatus:empty::before{content:"💬 Status & balasan Muse bakal muncul di sini setelah lu pencet Kirim.";color:var(--muted);font-size:14px}
+.status{font-size:14px;margin-top:9px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.status:first-child{margin-top:0}
+.status.ok{color:#a7f3d0}.status.bad{color:#fecaca}.status.warn{color:#fde68a}
+/* ===== Account grid ===== */
+.toolbar{display:flex;gap:9px;flex-wrap:wrap}
+.toolbar #search{flex:2;min-width:180px}.toolbar #filter{flex:1;min-width:130px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.acct{border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));
+ transition:transform .15s,border-color .15s}
+.acct:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.5)}
+.acct .top{display:flex;gap:12px;align-items:center}
+.avatar{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:20px;font-weight:800;color:#fff;
+ background:linear-gradient(135deg,var(--accent),var(--accent3));box-shadow:0 8px 20px rgba(124,58,237,.4);position:relative}
+.avatar::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:2.5px solid #171130;background:#6b648f}
+.avatar.on::after{background:var(--ok);box-shadow:0 0 9px var(--ok)}
+.acct .name{font-weight:800;font-size:16px;letter-spacing:-.2px}
+.acct .email{color:var(--muted);font-size:12.5px;word-break:break-all;margin-top:1px}
+.badge{display:inline-block;margin-top:12px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;letter-spacing:.03em}
+.badge.api{background:rgba(52,211,153,.16);color:var(--ok);border:1px solid rgba(52,211,153,.4)}
+.badge.noapi{background:rgba(251,191,36,.13);color:var(--warn);border:1px solid rgba(251,191,36,.38)}
+.acct .actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
+.acct .actions button{padding:10px 6px;font-size:13px;border-radius:12px}
+.acct .actions .wide{grid-column:1/-1}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:16px;margin-top:14px;line-height:1.6}
+/* ===== Chat panel ===== */
+#chatPanel{border-color:rgba(167,139,250,.5)}
+.chat-thread{display:flex;flex-direction:column;gap:9px;margin:14px 0;max-height:52vh;overflow-y:auto;padding-right:2px}
+.bubble{max-width:88%;padding:11px 14px;border-radius:18px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.bubble.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;border-bottom-right-radius:5px}
+.bubble.them{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble.sys{align-self:center;background:transparent;color:var(--muted);font-size:12px;text-align:center}
+.chat-send{display:flex;gap:9px}.chat-send textarea{flex:1;min-height:52px}
+.chat-send button{flex:none;padding:0 22px}
+/* ===== Room transcript ===== */
+.transcript{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg .who{font-weight:800;font-size:12px;margin-bottom:3px;color:var(--accent2)}
+.msg.left{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.right{align-self:flex-end;background:rgba(139,92,246,.30);border:1px solid rgba(167,139,250,.4);border-bottom-right-radius:5px}
 .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:12px;text-align:center}
-.empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 0}
-.note{font-size:12px;color:var(--muted);line-height:1.5}
-.hidden{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:#241a4d;color:#fff;
+ border:1px solid rgba(167,139,250,.5);padding:13px 20px;border-radius:99px;font-size:14px;font-weight:600;
+ transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+#toast.show{transform:translateX(-50%)}
+footer{text-align:center;color:#6f679c;font-size:12px;margin-top:26px;line-height:1.7}
+@media(max-width:520px){.hero h1{font-size:29px}.wrap{padding:12px 10px 64px}.card{padding:15px}.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header>
-<h1>Akun Muse 🪄</h1>
-<p>Simpan banyak akun Muse, kirim perintah broadcast, dan biarin mereka saling ngobrol. Data cuma kesimpan di browser ini.</p>
+
+<header class="hero">
+ <div class="kicker">Multi-Agent Manager</div>
+ <h1>Akun <span class="grad">Muse</span> 🪄</h1>
+ <p>Simpan banyak akun Muse, kirim perintah broadcast, chat satu-satu, dan biarin mereka saling ngobrol. Data cuma kesimpan di browser ini.</p>
+ <div class="stats">
+  <div class="stat"><b id="statTotal">0</b><span>Total akun</span></div>
+  <div class="stat"><b id="statApi">0</b><span><i class="dot"></i>API terhubung</span></div>
+  <div class="stat"><b id="statNoApi">0</b><span>Belum ada API</span></div>
+ </div>
 </header>
 
-<section class="card">
-<h2>📣 Broadcast perintah</h2>
-<textarea id="cmd" placeholder="Ketik perintah buat Muse lu di sini…"></textarea>
-<div id="cmdChecks"></div>
-<div class="row" style="margin-top:10px">
-<button class="ghost" id="checkAll">Pilih semua</button>
-<button class="primary" id="sendCmd">Kirim ke Muse</button>
-</div>
-<div id="cmdStatus"></div>
-<p class="note">Akun yang udah diisi API nerima otomatis. Yang belum, perintahnya ke-copy buat ditempel manual — nggak ada status pura-pura terkirim.</p>
+<section class="card hero-card">
+ <div class="sec-head"><div class="sec-ico">📣</div><div><h2>Broadcast perintah</h2><small>Satu perintah, nyampe ke semua Muse yang dicentang</small></div></div>
+ <textarea id="cmd" placeholder="Ketik perintah buat Muse lu di sini…"></textarea>
+ <div class="checks" id="cmdChecks"></div>
+ <div class="row" style="margin-top:12px">
+  <button class="ghost" id="checkAll">Pilih semua</button>
+  <button class="primary" id="sendCmd">🚀 Kirim ke Muse</button>
+ </div>
+ <div id="cmdStatus"></div>
+ <p class="note">Akun yang udah diisi API nerima otomatis, balesannya muncul di kotak ungu di atas (bisa ~30 detik). Yang belum, perintahnya ke-copy buat ditempel manual — nggak ada status pura-pura terkirim.</p>
+</section>
+
+<section class="card hidden" id="chatPanel">
+ <div class="sec-head"><div class="sec-ico">💬</div><div><h2 id="chatTitle">Chat Muse</h2><small id="chatSub">Ngobrol satu-satu</small></div></div>
+ <div class="chat-thread" id="chatThread"></div>
+ <div class="chat-send">
+  <textarea id="chatInput" placeholder="Tulis pesan buat Muse ini…"></textarea>
+  <button class="primary" id="chatSend">Kirim</button>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <button class="ghost" id="chatClear">Bersihkan chat</button>
+  <button class="ghost" id="chatClose">Tutup panel</button>
+ </div>
 </section>
 
 <section class="card">
-<h2>💬 Ruangan Muse</h2>
-<p class="note">Muse yang terhubung API saling ngobrol bergiliran soal topik yang lu buka. Butuh minimal 2 akun ber-API.</p>
-<label>Topik</label>
-<input id="roomTopic" placeholder="Contoh: ide konten minggu ini">
-<div id="roomChecks"></div>
-<div class="row" style="margin-top:10px">
-<select id="roomRounds"><option value="1">1 ronde</option><option value="2" selected>2 ronde</option><option value="3">3 ronde</option><option value="4">4 ronde</option><option value="5">5 ronde</option></select>
-<button class="primary" id="roomStart">Mulai ngobrol</button>
-<button class="ghost hidden" id="roomStop">Berhenti</button>
-</div>
-<div class="transcript" id="transcript"></div>
-<div class="row" style="margin-top:10px">
-<button class="ghost" id="copyTranscript">Salin transkrip</button>
-<button class="ghost" id="clearRoom">Bersihkan ruangan</button>
-</div>
+ <div class="sec-head"><div class="sec-ico">👥</div><div><h2>Akun Muse</h2><small>Shortcut login, chat, dan quick actions tiap akun</small></div></div>
+ <div class="toolbar">
+  <input id="search" placeholder="🔎 Cari nama / email…">
+  <select id="filter">
+   <option value="all">Semua akun</option>
+   <option value="api">API terhubung</option>
+   <option value="noapi">Belum ada API</option>
+  </select>
+ </div>
+ <div class="grid" id="acctList"></div>
+ <button class="primary" id="toggleForm" style="width:100%;margin-top:14px">+ Tambah akun</button>
+ <form id="acctForm" class="hidden">
+  <input type="hidden" id="fId">
+  <label>Nama Muse</label><input id="fName" required placeholder="Contoh: Nyonya Aul">
+  <label>Email</label><input id="fEmail" type="email" placeholder="email@contoh.com">
+  <label>API Base URL (opsional, dari MusangAPI)</label><input id="fBase" placeholder="https://…/v1">
+  <label>API Key (opsional)</label><input id="fKey" placeholder="m2a_…">
+  <label>Model</label><input id="fModel" placeholder="muse-spark">
+  <div class="row" style="margin-top:16px">
+   <button type="submit" class="primary">Simpan</button>
+   <button type="button" class="ghost" id="cancelForm">Batal</button>
+  </div>
+ </form>
 </section>
 
 <section class="card">
-<h2>👥 Akun Muse</h2>
-<input id="search" placeholder="Cari nama / email…">
-<div id="acctList"></div>
-<button class="primary" id="toggleForm" style="width:100%;margin-top:8px">+ Tambah akun</button>
-<form id="acctForm" class="hidden">
-<input type="hidden" id="fId">
-<label>Nama Muse</label><input id="fName" required placeholder="Contoh: Nyonya Aul">
-<label>Email</label><input id="fEmail" type="email" placeholder="email@contoh.com">
-<label>API Base URL (opsional, dari MusangAPI)</label><input id="fBase" placeholder="http://IP:18610/v1">
-<label>API Key (opsional)</label><input id="fKey" placeholder="m2a_…">
-<label>Model</label><input id="fModel" placeholder="muse-spark">
-<div class="row" style="margin-top:14px">
-<button type="submit" class="primary">Simpan</button>
-<button type="button" class="ghost" id="cancelForm">Batal</button>
-</div>
-</form>
+ <div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Muse saling ngobrol bergiliran — butuh minimal 2 akun ber-API</small></div></div>
+ <label>Topik</label>
+ <input id="roomTopic" placeholder="Contoh: ide konten minggu ini">
+ <div class="checks" id="roomChecks"></div>
+ <div class="row" style="margin-top:12px">
+  <select id="roomRounds"><option value="1">1 ronde</option><option value="2" selected>2 ronde</option><option value="3">3 ronde</option><option value="4">4 ronde</option><option value="5">5 ronde</option></select>
+  <button class="primary" id="roomStart">Mulai ngobrol</button>
+  <button class="ghost hidden" id="roomStop">Berhenti</button>
+ </div>
+ <div class="transcript" id="transcript"></div>
+ <div class="row" style="margin-top:12px">
+  <button class="ghost" id="copyTranscript">Salin transkrip</button>
+  <button class="ghost" id="clearRoom">Bersihkan ruangan</button>
+ </div>
 </section>
 
 <section class="card">
-<h2>🧩 Skill pr.social</h2>
-<p class="note">Copy perintah ini, tempel ke Muse mana pun, dia pasang skill-nya sendiri.</p>
-<button class="primary" id="copySkill" style="width:100%">Copy Perintah Skill pr.social</button>
+ <div class="sec-head"><div class="sec-ico">🧩</div><div><h2>Skill pr.social</h2><small>Copy perintah ini, tempel ke Muse mana pun, dia pasang skill-nya sendiri</small></div></div>
+ <button class="primary" id="copySkill" style="width:100%;margin-top:8px">Copy Perintah Skill pr.social</button>
 </section>
 
 <section class="card">
-<h2>💾 Backup</h2>
-<div class="row">
-<button class="ghost" id="exportBtn">Export backup</button>
-<button class="ghost" id="importBtn">Import backup</button>
-<input type="file" id="importFile" accept=".json" class="hidden">
-</div>
-<p class="note">Backup berisi data akun termasuk API key — simpan di tempat aman, jangan dibagi.</p>
+ <div class="sec-head"><div class="sec-ico">💾</div><div><h2>Backup</h2><small>Pindah perangkat tanpa kehilangan akun</small></div></div>
+ <div class="row" style="margin-top:8px">
+  <button class="ghost" id="exportBtn">⬇️ Export backup</button>
+  <button class="ghost" id="importBtn">⬆️ Import backup</button>
+  <input type="file" id="importFile" accept=".json" class="hidden">
+ </div>
+ <p class="note">Backup berisi data akun termasuk API key — simpan di tempat aman, jangan dibagi.</p>
 </section>
+
+<footer>Akun Muse Manager 🪄<br>Data tersimpan lokal di browser ini — bukan di server, bukan di repo.</footer>
 </div>
 <div id="toast"></div>
 <script>
-const KEY="akunMuse.v1",ROOMKEY="akunMuse.room";
+const KEY="akunMuse.v1",ROOMKEY="akunMuse.room",CHATKEY="akunMuse.chats";
 let accounts=JSON.parse(localStorage.getItem(KEY)||"[]");
 let transcript=JSON.parse(localStorage.getItem(ROOMKEY)||"[]");
-let roomStop=false;
+let chats=JSON.parse(localStorage.getItem(CHATKEY)||"{}");
+let roomStop=false,chatAcctId=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
 function save(){localStorage.setItem(KEY,JSON.stringify(accounts))}
-// Akun hasil import bisa nggak punya id — kasih id unik biar checkbox broadcast/room nyambung.
+function saveChats(){localStorage.setItem(CHATKEY,JSON.stringify(chats))}
+// Akun hasil import bisa nggak punya id — kasih id unik biar checkbox broadcast/room/chat nyambung.
 function normalizeAccounts(list){
  const seen=new Set();let changed=false;
  for(const a of list){
@@ -140,18 +246,29 @@ function normalizeAccounts(list){
 if(normalizeAccounts(accounts))save();
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();return true}}
 const hasApi=a=>!!(a.base&&a.key);
+const initial=a=>esc((a.name||"M").trim().charAt(0).toUpperCase()||"M");
 function render(){
- const q=$("search").value.toLowerCase();
- const list=accounts.filter(a=>(a.name+" "+a.email).toLowerCase().includes(q));
+ const q=$("search").value.toLowerCase(),f=$("filter").value;
+ const apiCount=accounts.filter(hasApi).length;
+ $("statTotal").textContent=accounts.length;
+ $("statApi").textContent=apiCount;
+ $("statNoApi").textContent=accounts.length-apiCount;
+ const list=accounts.filter(a=>(a.name+" "+a.email).toLowerCase().includes(q)&&(f==="all"||(f==="api"?hasApi(a):!hasApi(a))));
  $("acctList").innerHTML=list.length?list.map(a=>`
-  <div class="acct"><div class="top"><div><div class="name">${esc(a.name)}</div><div class="email">${esc(a.email||"")}</div></div>
-  <span class="badge ${hasApi(a)?"api":"noapi"}">${hasApi(a)?"API terhubung":"belum ada API"}</span></div>
-  <div class="actions">
-   <button class="primary" onclick="loginAcct('${a.id}')">Login Muse</button>
-   <button onclick="copyEmail('${a.id}')">Salin email</button>
-   <button onclick="editAcct('${a.id}')">Edit</button>
-   <button onclick="delAcct('${a.id}')">Hapus</button>
-  </div></div>`).join(""):'<div class="empty">Belum ada akun. Pencet + Tambah akun.</div>';
+  <div class="acct">
+   <div class="top"><div class="avatar ${hasApi(a)?"on":""}">${initial(a)}</div>
+    <div><div class="name">${esc(a.name)}</div><div class="email">${esc(a.email||"—")}</div></div></div>
+   <span class="badge ${hasApi(a)?"api":"noapi"}">${hasApi(a)?"● API terhubung":"○ belum ada API"}</span>
+   <div class="actions">
+    <button class="primary wide" onclick="openChat('${a.id}')">💬 Chat</button>
+    <button onclick="loginAcct('${a.id}')">Login Muse</button>
+    <button onclick="copyEmail('${a.id}')">Salin email</button>
+    <button onclick="autoSkill('${a.id}')">🧩 Auto add skill</button>
+    <button onclick="editAcct('${a.id}')">Edit</button>
+    <button class="danger wide" onclick="delAcct('${a.id}')">Hapus</button>
+   </div></div>`).join("")
+  :(accounts.length?'<div class="empty">Nggak ada akun yang cocok sama pencarian/filter.</div>'
+                   :'<div class="empty">Belum ada akun.<br>Pencet <b>+ Tambah akun</b> atau Import backup di bawah.</div>');
  const checks=accounts.map(a=>`<label class="checkline"><input type="checkbox" class="pick" value="${a.id}"><span>${esc(a.name)} ${hasApi(a)?"":"<small>(belum ada API)</small>"}</span></label>`).join("")||'<div class="empty">Tambah akun dulu.</div>';
  $("cmdChecks").innerHTML=checks;$("roomChecks").innerHTML=checks;
  renderTranscript();
@@ -162,11 +279,11 @@ function renderTranscript(){
 }
 window.loginAcct=async id=>{const a=accounts.find(x=>x.id===id);if(a.email)await copyText(a.email);window.open("https://muse.ai","_blank");toast(a.email?"Email ke-copy, Muse kebuka":"Muse kebuka")};
 window.copyEmail=async id=>{const a=accounts.find(x=>x.id===id);await copyText(a.email||"");toast("Email ke-copy")};
-window.delAcct=id=>{const a=accounts.find(x=>x.id===id);if(confirm("Hapus akun "+a.name+"?")){accounts=accounts.filter(x=>x.id!==id);save();render();toast("Akun dihapus")}};
+window.delAcct=id=>{const a=accounts.find(x=>x.id===id);if(confirm("Hapus akun "+a.name+"?")){accounts=accounts.filter(x=>x.id!==id);delete chats[id];save();saveChats();if(chatAcctId===id)$("chatPanel").classList.add("hidden");render();toast("Akun dihapus")}};
 window.editAcct=id=>{const a=accounts.find(x=>x.id===id);$("fId").value=a.id;$("fName").value=a.name;$("fEmail").value=a.email||"";$("fBase").value=a.base||"";$("fKey").value=a.key||"";$("fModel").value=a.model||"";$("acctForm").classList.remove("hidden");$("acctForm").scrollIntoView({behavior:"smooth"})};
 $("toggleForm").onclick=()=>{$("acctForm").reset();$("fId").value="";$("acctForm").classList.toggle("hidden")};
 $("cancelForm").onclick=()=>$("acctForm").classList.add("hidden");
-$("search").oninput=render;
+$("search").oninput=render;$("filter").onchange=render;
 $("acctForm").onsubmit=e=>{e.preventDefault();
  const data={name:$("fName").value.trim(),email:$("fEmail").value.trim(),base:$("fBase").value.trim().replace(/\/$/,""),key:$("fKey").value.trim(),model:$("fModel").value.trim()||"muse-spark"};
  if($("fId").value){Object.assign(accounts.find(x=>x.id===$("fId").value),data)}else{accounts.push({id:Date.now().toString(36),...data})}
@@ -177,6 +294,45 @@ async function callApi(a,messages){
  const j=await res.json();
  return j.choices?.[0]?.message?.content||"(balasan kosong)";
 }
+/* ===== Chat per akun ===== */
+function renderChat(){
+ const a=accounts.find(x=>x.id===chatAcctId);if(!a)return;
+ $("chatTitle").textContent="💬 Chat — "+a.name;
+ $("chatSub").textContent=hasApi(a)?"API terhubung · balasan bisa ~30 detik":"Belum ada API — pesan bakal ke-copy buat ditempel manual";
+ const thread=chats[chatAcctId]||[];
+ $("chatThread").innerHTML=thread.length?thread.map(m=>m.sys?`<div class="bubble sys">${esc(m.text)}</div>`:`<div class="bubble ${m.role==="user"?"me":"them"}">${esc(m.text)}</div>`).join("")
+  :'<div class="bubble sys">Belum ada obrolan. Tulis pesan pertama lu di bawah 👇</div>';
+ $("chatThread").scrollTop=$("chatThread").scrollHeight;
+}
+window.openChat=id=>{chatAcctId=id;$("chatPanel").classList.remove("hidden");renderChat();$("chatPanel").scrollIntoView({behavior:"smooth"});$("chatInput").focus()};
+$("chatClose").onclick=()=>$("chatPanel").classList.add("hidden");
+$("chatClear").onclick=()=>{if(chatAcctId){chats[chatAcctId]=[];saveChats();renderChat();toast("Chat dibersihkan")}};
+async function sendChat(text){
+ const a=accounts.find(x=>x.id===chatAcctId);if(!a||!text)return;
+ chats[chatAcctId]=chats[chatAcctId]||[];
+ chats[chatAcctId].push({role:"user",text});saveChats();renderChat();
+ if(!hasApi(a)){await copyText(text);chats[chatAcctId].push({sys:true,text:"⚠️ "+a.name+" belum terhubung API — pesan ke-copy, tempel manual di Muse-nya ya."});saveChats();renderChat();return}
+ const btn=$("chatSend");btn.disabled=true;btn.textContent="…";
+ chats[chatAcctId].push({sys:true,text:"⏳ "+a.name+" lagi mikir… (~30 detik)"});renderChat();
+ try{
+  const history=chats[chatAcctId].filter(m=>!m.sys).slice(-12).map(m=>({role:m.role,content:m.text}));
+  const r=await callApi(a,history);
+  chats[chatAcctId]=chats[chatAcctId].filter(m=>!(m.sys&&m.text.startsWith("⏳")));
+  chats[chatAcctId].push({role:"assistant",text:r});
+ }catch(e){
+  chats[chatAcctId]=chats[chatAcctId].filter(m=>!(m.sys&&m.text.startsWith("⏳")));
+  chats[chatAcctId].push({sys:true,text:"❌ Gagal: "+e.message+" — cek server/API-nya nyala nggak."});
+ }
+ saveChats();renderChat();btn.disabled=false;btn.textContent="Kirim";
+}
+$("chatSend").onclick=()=>{const t=$("chatInput").value.trim();if(!t)return toast("Tulis pesannya dulu");$("chatInput").value="";sendChat(t)};
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("chatSend").click()}});
+window.autoSkill=async id=>{
+ const a=accounts.find(x=>x.id===id);
+ if(hasApi(a)){openChat(id);toast("Ngirim perintah skill ke "+a.name+"…");sendChat(SKILL_PROMPT)}
+ else{await copyText(SKILL_PROMPT);toast("Perintah skill ke-copy — tempel ke "+a.name)}
+};
+/* ===== Broadcast ===== */
 $("checkAll").onclick=()=>document.querySelectorAll("#cmdChecks .pick").forEach(c=>c.checked=true);
 $("sendCmd").onclick=async()=>{
  const cmd=$("cmd").value.trim();if(!cmd)return toast("Isi perintahnya dulu");
@@ -194,8 +350,9 @@ $("sendCmd").onclick=async()=>{
   catch(e){line.className="status bad";line.textContent="❌ "+a.name+" gagal: "+e.message+" — cek server/API-nya nyala nggak."}
   out.scrollIntoView({behavior:"smooth",block:"center"});
  }
- btn.disabled=false;btn.textContent="Kirim ke Muse";
+ btn.disabled=false;btn.textContent="🚀 Kirim ke Muse";
 };
+/* ===== Ruangan ===== */
 $("roomStop").onclick=()=>{roomStop=true;toast("Ruangan berhenti habis giliran ini")};
 $("roomStart").onclick=async()=>{
  const topic=$("roomTopic").value.trim();if(!topic)return toast("Isi topiknya dulu");

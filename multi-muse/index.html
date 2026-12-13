@@ -71,7 +71,13 @@ button.act:hover{filter:brightness(1.15)}button.act:active{transform:translateY(
 
 <section class="detail" id="detail"></section>
 
-<div class="note"><b>Soal login, jujur aja:</b> sekali login di dalam web ini, sesinya kesimpen di browser ini — buka lagi nggak login ulang. Tapi web biasa cuma bisa pegang <b>satu sesi muse.ai per browser</b>, jadi ganti akun = logout dulu di dalam Muse-nya, terus login akun lain. Beda sama aplikasi Android (NazaMulti) yang tiap akun punya ruang sendiri. Kalau muse.ai nolak ditampilin di dalam web, tombol <b>Buka tab baru</b> selalu bisa.</div>
+<div class="note" id="extNote"><b id="extStatus">Extension pendamping: belum kedeteksi.</b><br>
+Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension pendamping sekali aja (Chrome/Edge/Brave di laptop; HP Android pakai browser yang support extension, mis. Kiwi/Quetta):
+<br>1. Download <a href="https://github.com/Gadutt/multi-agent-account-manager/tree/main/multi-muse/extension" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">folder extension</a> (zip-nya juga dikirim di chat), ekstrak.
+<br>2. Buka <b>chrome://extensions</b> → nyalain <b>Developer mode</b> → <b>Load unpacked</b> → pilih folder hasil ekstrak.
+<br>3. Balik ke sini, refresh. Status di atas berubah jadi <b>terpasang</b>.
+<br>4. Per akun: <b>Buka akun</b> → login sekali di dalam web → pencet <b>Simpan sesi ini</b>. Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.
+<br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
  <div class="stage-bar"><button id="backBtn">← Akun</button><b id="stageName">Muse</b><span class="sp"></span>
@@ -116,6 +122,7 @@ function renderDetail(){
   <div><span>Status sesi</span><b>${a.loginMarked?"Login terdeteksi (perkiraan)":"Belum ditandai"}</b></div>
   <div><span>Terakhir dibuka</span><b>${rel(a.lastOpened)}</b></div>
   <div><span>Email</span><b>${esc(a.email||"—")}</b></div>
+  <div><span>Sesi tersimpan</span><b>${a.cookies&&a.cookies.length?("✅ "+a.cookies.length+" cookie — klik langsung masuk"):"❌ belum — login sekali lalu Simpan sesi"}</b></div>
  </div>
  <div class="btns">
   <button class="act open" id="dOpen">Buka akun</button>
@@ -123,6 +130,8 @@ function renderDetail(){
   <button class="act" id="dCopy">Salin email</button>
   <button class="act" id="dRename">Ganti nama</button>
   <button class="act" id="dAvatar">Atur avatar</button>
+  <button class="act" id="dSaveSess">💾 Simpan sesi ini</button>
+  <button class="act" id="dImport">Tempel cookie</button>
   <button class="act" id="dMark">${a.loginMarked?"Hapus tanda login":"Tandai login"}</button>
   <button class="act danger" id="dDelete">Hapus</button>
  </div>`;
@@ -132,11 +141,25 @@ function renderDetail(){
  $("dRename").onclick=()=>{const n=prompt("Nama baru:",a.name);if(n&&n.trim()){a.name=n.trim();save();render()}};
  $("dAvatar").onclick=()=>$("avaFile").click();
  $("dMark").onclick=()=>{a.loginMarked=!a.loginMarked;save();render()};
+ $("dSaveSess").onclick=async()=>{
+   const r=await extCall("mm-get-cookies");
+   if(!r||!r.ok)return toast("Extension belum terpasang — lihat panduan di bawah");
+   if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi muse.ai — Buka akun & login dulu");
+   a.cookies=r.cookies;a.loginMarked=true;save();render();toast("Sesi "+a.name+" kesimpen ("+r.cookies.length+" cookie) ✅")};
+ $("dImport").onclick=()=>{
+   const t=prompt("Tempel JSON cookie muse.ai akun ini:");if(!t)return;
+   try{const arr=JSON.parse(t);if(!Array.isArray(arr)||!arr.length)throw 0;a.cookies=arr;a.loginMarked=true;save();render();toast("Cookie kesimpen ✅")}
+   catch(e){toast("Format cookie nggak kebaca")}};
  $("dDelete").onclick=()=>{if(confirm("Hapus akun "+a.name+" dari daftar? (sesi muse.ai di browser nggak ikut kehapus)")){accounts=accounts.filter(x=>x.id!==a.id);sel=null;save();render();toast("Akun dihapus")}};
 }
 function touch(a){accounts.forEach(x=>x.active=x.id===a.id);a.lastOpened=Date.now();save();render()}
-function openInWeb(a){
+async function openInWeb(a){
  touch(a);
+ if(a.cookies&&a.cookies.length){
+   const r=await extCall("mm-set-cookies",a.cookies);
+   if(r&&r.ok)toast("Sesi "+a.name+" ditanam ("+r.ok+" cookie) — langsung masuk");
+   else toast("Extension belum terpasang — sesi nggak bisa ditanam, lihat panduan");
+ }
  $("stage").className="open";$("stageName").textContent=a.name;
  $("fallback").className="";frameLoaded=false;
  const f=$("frame");f.style.display="block";
@@ -166,5 +189,22 @@ $("avaFile").onchange=e=>{
   a.avatar=c.toDataURL("image/jpeg",.82);URL.revokeObjectURL(url);save();render();toast("Avatar diganti")};
  img.src=url;
 };
+/* ===== Jembatan extension pendamping ===== */
+let extReady=false;const extWaiters={};
+window.addEventListener("message",ev=>{
+ const d=ev.data;if(!d||d.source!=="multimuse-ext")return;
+ if(d.type==="mm-ready"){extReady=true;extStatus();return}
+ if(d.id&&extWaiters[d.id]){extWaiters[d.id](d);delete extWaiters[d.id]}
+});
+function extStatus(){const el=$("extStatus");if(el&&extReady)el.textContent="Extension pendamping: ✅ terpasang."}
+function extCall(type,cookies){
+ return new Promise(res=>{
+  const id=Math.random().toString(36).slice(2);
+  extWaiters[id]=res;
+  window.postMessage({source:"multimuse-web",id,type,cookies},"*");
+  setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},2500);
+ });
+}
+extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extStatus()}});
 render();
 </script></body></html>

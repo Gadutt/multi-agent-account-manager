@@ -224,12 +224,53 @@ input,textarea,select{min-width:0;max-width:100%}
  .row{flex-direction:column}
  .row>*{flex:none;width:100%}
 }
+
+/* ===== Header nav kategori ala VBoost (sama persis ruangan.html) ===== */
+.nav{gap:18px;padding:18px 20px 16px}
+.logo{flex:none;font-size:30px;letter-spacing:-.05em;color:#fff;text-decoration:none}
+.topnav{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;min-width:0}
+.topnav a{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:var(--radius-pill);
+ color:#a8a8a8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
+.topnav a svg{width:19px;height:19px;flex:none}
+.topnav a:hover{color:#fff;background:#222;transform:translateY(-1px)}
+.topnav a.on{background:#2b2b2b;color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #3a3a3a}
+.profile{flex:none;display:flex;align-items:center;gap:12px;min-width:0}
+.pavatar{position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;
+ background:linear-gradient(135deg,var(--pink),#ff7a59 55%,var(--yellow));color:#fff;
+ font-family:var(--head);font-size:20px;font-weight:800;border:2px solid #333}
+.pavatar i{position:absolute;right:-1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:var(--lime);border:2px solid var(--frame);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.profile-meta{line-height:1.25;min-width:0}
+.profile-meta b{display:block;font-family:var(--head);font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.profile-meta small{display:block;color:#9a9a9a;font-size:12.5px;white-space:nowrap}
+@media(max-width:640px){
+ .nav{padding:14px 12px 12px;gap:8px;flex-wrap:nowrap}
+ .logo{font-size:24px}
+ .topnav{gap:2px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+ .topnav::-webkit-scrollbar{display:none}
+ .topnav a{padding:9px 11px;font-size:13px;gap:6px}
+ .topnav a svg{width:16px;height:16px}
+ .profile-meta{display:none}
+ .pavatar{width:40px;height:40px;font-size:17px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<nav class="nav"><div class="logo">muse<span>.</span></div><div class="tag">⚡ Multi-Agent Manager</div></nav>
+<header class="nav">
+  <a class="logo" href="#broadcast" aria-label="Akun Muse">muse<span>.</span></a>
+  <nav class="topnav" aria-label="Kategori">
+   <a href="ruangan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Ruangan</a>
+   <a href="#akun" data-nav="akun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Akun</a>
+   <a href="#broadcast" data-nav="broadcast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-7-4 16-5-6-6 3 1-5z"/></svg>Broadcast</a>
+   <a href="status.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Status</a>
+  </nav>
+  <div class="profile">
+   <div class="pavatar">G<i></i></div>
+   <div class="profile-meta"><b>Hi, Gada!</b><small>Akun Muse</small></div>
+  </div>
+ </header>
 <div class="panel">
 
 <header class="hero">
@@ -461,8 +502,12 @@ $("pasteBtn").onclick=async()=>{let t="";try{t=await navigator.clipboard.readTex
 $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.accounts)){accounts=j.accounts;normalizeAccounts(accounts);save();render();toast("Backup ke-import: "+accounts.length+" akun")}else toast("File backup nggak valid")}catch(_){toast("File backup nggak valid")}};
  r.readAsText(f)};
-function setTab(t){document.querySelectorAll("section.card").forEach(x=>x.classList.toggle("tab-on",x.dataset.tab===t));document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===t));window.scrollTo(0,0)}
-document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));setTab("broadcast");
+function setTab(t,scroll){document.querySelectorAll("section.card").forEach(x=>x.classList.toggle("tab-on",x.dataset.tab===t));document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===t));document.querySelectorAll(".topnav a[data-nav]").forEach(a=>{const on=a.dataset.nav===t;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);if(scroll&&window.innerWidth>520){const el=document.querySelector('section.card[data-tab="'+t+'"]:not(.hidden)');if(el)el.scrollIntoView({behavior:"smooth"})}else window.scrollTo(0,0)}
+document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));
+document.querySelectorAll(".topnav a[data-nav]").forEach(a=>a.addEventListener("click",()=>setTab(a.dataset.nav,true)));
+function tabFromHash(){const t=location.hash.replace("#","");return["broadcast","akun","lain","ruangan"].includes(t)?t:"broadcast"}
+window.addEventListener("hashchange",()=>setTab(tabFromHash(),true));
+setTab(tabFromHash(),!!location.hash);
 render();
 </script>
 </body>

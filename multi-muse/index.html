@@ -76,7 +76,7 @@ Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension
 <br>1. Download <a href="https://github.com/Gadutt/multi-agent-account-manager/tree/main/multi-muse/extension" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">folder extension</a> (zip-nya juga dikirim di chat), ekstrak.
 <br>2. Buka <b>chrome://extensions</b> → nyalain <b>Developer mode</b> → <b>Load unpacked</b> → pilih folder hasil ekstrak.
 <br>3. Balik ke sini, refresh. Status di atas berubah jadi <b>terpasang</b>.
-<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai → balik sini pencet <b>Simpan sesi ini</b> → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.
+<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai sampai masuk chat → <b>jangan tutup tab itu</b>, balik sini pencet <b>Simpan sesi ini</b> (harus muncul toast cookie muse.ai + meta.com) → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.<br><b>Versi extension wajib v1.3.0</b> — status di atas nunjukin versi yang terpasang. Kalau masih v1.2.0/lebih lama: hapus extension lama, pasang zip baru, refresh halaman ini, lalu ulangi Login sekali → Simpan sesi (sesi lama cuma cookie muse.ai, kurang cookie Meta-nya).
 <br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
@@ -122,7 +122,7 @@ function renderDetail(){
   <div><span>Status sesi</span><b>${a.loginMarked?"Login terdeteksi (perkiraan)":"Belum ditandai"}</b></div>
   <div><span>Terakhir dibuka</span><b>${rel(a.lastOpened)}</b></div>
   <div><span>Email</span><b>${esc(a.email||"—")}</b></div>
-  <div><span>Sesi tersimpan</span><b>${a.cookies&&a.cookies.length?("✅ "+a.cookies.length+" cookie — klik langsung masuk"):"❌ belum — login sekali lalu Simpan sesi"}</b></div>
+  <div><span>Sesi tersimpan</span><b>${a.cookies&&a.cookies.length?("✅ "+a.cookies.length+" cookie"+(a.ls?(" + "+Object.keys(a.ls).length+" localStorage"):"")+(a.savedAt?(" · "+rel(a.savedAt)):"")):"❌ belum — login sekali lalu Simpan sesi"}</b></div>
  </div>
  <div class="btns">
   <button class="act open" id="dOpen">Buka akun</button>
@@ -142,10 +142,13 @@ function renderDetail(){
  $("dAvatar").onclick=()=>$("avaFile").click();
  $("dMark").onclick=()=>{a.loginMarked=!a.loginMarked;save();render()};
  $("dSaveSess").onclick=async()=>{
-   const r=await extCall("mm-get-cookies");
-   if(!r||!r.ok)return toast("Extension belum terpasang — lihat panduan di bawah");
-   if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi — pencet 🔑 Login sekali (tab), login, balik sini");
-   a.cookies=r.cookies;a.loginMarked=true;save();render();toast("Sesi "+a.name+" kesimpen ("+r.cookies.length+" cookie) ✅")};
+   const r=await extCall("mm-get-session");
+   if(!r||!r.ok)return toast("Extension belum terpasang / masih versi lama — pasang zip v1.3.0, refresh");
+   if(!r.cookies||!r.cookies.length)return toast("Belum ada sesi — pencet 🔑 Login sekali (tab), login sampai masuk chat, balik sini");
+   const c=r.counts||{};
+   if(!c["muse.ai"])return toast("Cookie muse.ai 0 — login dulu di tab muse.ai sampai masuk chat, jangan ditutup");
+   a.cookies=r.cookies;a.ls=r.ls||null;a.savedAt=Date.now();a.loginMarked=true;save();render();
+   toast("Sesi "+a.name+" kesimpen: muse.ai "+(c["muse.ai"]||0)+" · meta "+(c["meta.com"]||0)+" · fb "+(c["facebook.com"]||0)+" cookie"+(r.lsKeys?(" + "+r.lsKeys+" localStorage"):" — ⚠️ localStorage kosong, tab muse.ai jangan ditutup pas simpan")+" ✅")};
  $("dImport").onclick=()=>{
    const t=prompt("Tempel JSON cookie muse.ai akun ini:");if(!t)return;
    try{const arr=JSON.parse(t);if(!Array.isArray(arr)||!arr.length)throw 0;a.cookies=arr;a.loginMarked=true;save();render();toast("Cookie kesimpen ✅")}
@@ -156,9 +159,9 @@ function touch(a){accounts.forEach(x=>x.active=x.id===a.id);a.lastOpened=Date.no
 async function openInWeb(a){
  touch(a);
  if(a.cookies&&a.cookies.length){
-   const r=await extCall("mm-set-cookies",a.cookies);
-   if(r&&r.ok)toast("Sesi "+a.name+" ditanam ("+r.ok+" cookie) — langsung masuk");
-   else toast("Extension belum terpasang — sesi nggak bisa ditanam, lihat panduan");
+   const r=await extCall("mm-set-cookies",a.cookies,a.ls);
+   if(r&&r.ok)toast("Sesi "+a.name+" ditanam: "+r.ok+" cookie"+(r.fail?(" ⚠️ "+r.fail+" gagal ("+(r.failNames||[]).join(",")+")"):"")+" — langsung masuk");
+   else toast("Extension belum terpasang / versi lama — pasang zip v1.3.0, refresh, Simpan sesi ulang");
  }
  $("stage").className="open";$("stageName").textContent=a.name;
  $("fallback").className="";frameLoaded=false;
@@ -196,15 +199,18 @@ window.addEventListener("message",ev=>{
  if(d.type==="mm-ready"){extReady=true;extStatus();return}
  if(d.id&&extWaiters[d.id]){extWaiters[d.id](d);delete extWaiters[d.id]}
 });
-function extStatus(){const el=$("extStatus");if(el&&extReady)el.textContent="Extension pendamping: ✅ terpasang."}
-function extCall(type,cookies){
+let extVersion="";
+function extStatus(){const el=$("extStatus");if(!el||!extReady)return;
+ el.textContent=extVersion&&extVersion>="1.3.0"?("Extension pendamping: ✅ terpasang v"+extVersion+".")
+  :("Extension pendamping: ⚠️ terpasang"+(extVersion?(" v"+extVersion):"")+" — INI VERSI LAMA, hapus lalu pasang zip v1.3.0, refresh halaman ini.");}
+function extCall(type,cookies,ls){
  return new Promise(res=>{
   const id=Math.random().toString(36).slice(2);
   extWaiters[id]=res;
-  window.postMessage({source:"multimuse-web",id,type,cookies},"*");
-  setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},2500);
+  window.postMessage({source:"multimuse-web",id,type,cookies,ls},"*");
+  setTimeout(()=>{if(extWaiters[id]){delete extWaiters[id];res(null)}},8000);
  });
 }
-let _p=0;const _pi=setInterval(()=>{extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extStatus();clearInterval(_pi)}});if(++_p>8)clearInterval(_pi)},1500);
+let _p=0;const _pi=setInterval(()=>{extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extVersion=r.version||"";extStatus();clearInterval(_pi)}});if(++_p>8)clearInterval(_pi)},1500);
 render();
 </script></body></html>

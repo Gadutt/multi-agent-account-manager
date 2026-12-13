@@ -5,7 +5,7 @@ window.addEventListener("message", (ev) => {
   if (ev.source !== window) return;
   const d = ev.data;
   if (!d || d.source !== "multimuse-web") return;
-  chrome.runtime.sendMessage({ type: d.type, cookies: d.cookies }, (resp) => {
+  chrome.runtime.sendMessage({ type: d.type, cookies: d.cookies, ls: d.ls }, (resp) => {
     window.postMessage({ source: "multimuse-ext", id: d.id, ...(resp || { ok: false, error: "no-response" }) }, "*");
   });
 });

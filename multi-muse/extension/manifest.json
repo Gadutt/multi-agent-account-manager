@@ -37,9 +37,13 @@
   "host_permissions": [
     "https://muse.ai/*",
     "https://*.muse.ai/*",
+    "https://facebook.com/*",
     "https://*.facebook.com/*",
+    "https://meta.com/*",
     "https://*.meta.com/*",
-    "https://*.instagram.com/*"
+    "https://instagram.com/*",
+    "https://*.instagram.com/*",
+    "https://gadutt.github.io/*"
   ],
   "manifest_version": 3,
   "name": "MultiMuse Companion",
@@ -47,11 +51,10 @@
     "cookies",
     "storage",
     "declarativeNetRequest",
-    "declarativeNetRequestWithHostAccess",
     "tabs",
     "browsingData"
   ],
-  "version": "1.6.0",
+  "version": "1.7.0",
   "action": {
     "default_popup": "popup.html",
     "default_title": "MultiMuse",

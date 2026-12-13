@@ -21,6 +21,7 @@
   }
   try {
     if (window.top !== window) {
+      try { window.parent.postMessage({ source: "multimuse-ext", type: "mm-frame-alive" }, "*"); } catch (e) {}
       chrome.storage.local.get("mmPendingLS", (r) => {
         try {
           const p = r && r.mmPendingLS;

@@ -1,4 +1,4 @@
-/* MultiMuse Companion v1.6.0 — background.
+/* MultiMuse Companion v1.7.0 — background.
    v1.5: session swap beneran. Login akun lain WAJIB bersihin cookie lama
    dulu + verifikasi sisa 0 sebelum tab login dibuka, kalau nggak
    muse.ai auto-masuk akun sebelumnya dan sesi akun lama kesimpen ke
@@ -11,13 +11,48 @@
    muse.ai sesudah clear (mm-login-tab), apa pun hasil clear-nya.
    Cookie TIDAK dikirim ke mana-mana selain balik ke halaman MultiMuse. */
 
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 const DOMAINS = ["muse.ai", "meta.com", "facebook.com", "instagram.com"];
 const TOP = "https://gadutt.github.io";
 const ORIGINS = [
   "https://muse.ai", "https://www.meta.com", "https://accounts.meta.com",
   "https://www.facebook.com", "https://www.instagram.com"
 ];
+
+
+/* v1.7: iframe abu-abu ikon dokumen rusak = header frame-blocker
+   (X-Frame-Options/CSP frame-ancestors) nggak kecopot di browser HP.
+   Ruleset statis doang rapuh di browser Android (Kiwi/Quetta): kadang
+   nggak ke-enable sesudah reinstall. Jadi aturan yang sama didaftarin
+   ULANG sebagai dynamic + session rules tiap extension bangun, dan
+   ruleset statis dipaksa enable. Host permission initiator
+   (gadutt.github.io) juga ditambah di manifest, dan
+   declarativeNetRequestWithHostAccess dicabut (itu yang bikin
+   modifyHeaders wajib izin initiator; declarativeNetRequest cukup). */
+const FRAME_HEADERS = ["x-frame-options","content-security-policy",
+  "content-security-policy-report-only","cross-origin-opener-policy",
+  "cross-origin-embedder-policy","cross-origin-resource-policy"];
+const FRAME_RULE = {
+  id: 7101, priority: 1,
+  action: { type: "modifyHeaders",
+    responseHeaders: FRAME_HEADERS.map(h => ({ header: h, operation: "remove" })) },
+  condition: { resourceTypes: ["sub_frame"],
+    requestDomains: ["muse.ai","meta.com","facebook.com","instagram.com"] }
+};
+let frameRulesState = "belum";
+async function ensureFrameRules() {
+  const dnr = chrome.declarativeNetRequest;
+  if (!dnr) { frameRulesState = "dnr-unsupported"; return frameRulesState; }
+  const done = [];
+  try { await dnr.updateEnabledRulesets({ enableRulesetIds: ["allow_frame"] }); done.push("static"); } catch (e) {}
+  try { await dnr.updateDynamicRules({ removeRuleIds: [FRAME_RULE.id], addRules: [FRAME_RULE] }); done.push("dynamic"); } catch (e) {}
+  try { await dnr.updateSessionRules({ removeRuleIds: [FRAME_RULE.id], addRules: [FRAME_RULE] }); done.push("session"); } catch (e) {}
+  frameRulesState = done.join("+") || "gagal";
+  return frameRulesState;
+}
+ensureFrameRules();
+try { chrome.runtime.onInstalled.addListener(() => ensureFrameRules()); } catch (e) {}
+try { chrome.runtime.onStartup.addListener(() => ensureFrameRules()); } catch (e) {}
 
 function withTimeout(p, ms, fallback) {
   return Promise.race([p, new Promise(res => setTimeout(() => res(fallback), ms))]);
@@ -151,7 +186,7 @@ async function dumpLocalStorage() {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
-      if (msg.type === "mm-ping") sendResponse({ ok: true, ext: "multimuse", version: VERSION });
+      if (msg.type === "mm-ping") sendResponse({ ok: true, ext: "multimuse", version: VERSION, frameRules: await ensureFrameRules() });
       else if (msg.type === "mm-get-cookies") {
         const cookies = await getCookies();
         sendResponse({ ok: true, version: VERSION, cookies, counts: counts(cookies) });
@@ -192,7 +227,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, version: VERSION });
       } else if (msg.type === "mm-diag") {
         const cookies = await getCookies();
-        sendResponse({ ok: true, version: VERSION, total: cookies.length, counts: counts(cookies) });
+        sendResponse({ ok: true, version: VERSION, total: cookies.length, counts: counts(cookies), frameRules: await ensureFrameRules() });
       } else sendResponse({ ok: false, error: "unknown" });
     } catch (e) { sendResponse({ ok: false, error: String(e) }); }
   })();

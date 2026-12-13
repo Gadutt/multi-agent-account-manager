@@ -87,8 +87,8 @@ button.act:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
 <div class="wrap">
 <header class="nav">
  <div class="logo">multi<span>.</span></div>
- <nav class="cats"><a class="on" href="./">MultiMuse</a><a href="../akun-muse/ruangan.html">Room Chat</a><a href="../akun-muse/akun.html">Akun</a><a href="../akun-muse/broadcast.html">Broadcast</a></nav>
- <div class="profile"><div><b>Hi, Gada!</b><small id="sessPill">Sesi browser ini</small></div><span class="gava">G<i></i></span></div>
+ <nav class="cats"><a href="./">MultiMuse</a><a class="on" href="#room-chat">Room Chat</a><a href="#broadcastBox">Broadcast</a></nav>
+ <div class="profile"><div><b>Hi, Gada!</b><small id="sessPill">Room Chat</small></div><span class="gava">G<i></i></span></div>
 </header>
 <main class="panel">
 <section class="hero">
@@ -101,12 +101,12 @@ button.act:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
   <div class="stat"><b id="statSess">0</b><span>Sesi tersimpan</span></div>
  </div>
 </section>
-<div class="sec-head"><span class="sec-ico">👥</span><div><h2>Akun Muse <span class="count" id="count"></span></h2><small>Klik card langsung masuk chat Muse-nya · ⋯ buat pengaturan akun</small></div></div>
+<div class="sec-head" id="room-chat" style="scroll-margin-top:16px"><span class="sec-ico">👥</span><div><h2>Room Chat <span class="count" id="count"></span></h2><small>Daftar kontak Muse lu — klik card langsung masuk chat Muse-nya · ⋯ buat pengaturan akun</small></div></div>
 <div class="grid" id="grid"></div>
 
 <section class="detail" id="detail"></section>
 
-<section class="detail open" id="broadcastBox">
+<section class="detail open" id="broadcastBox" style="scroll-margin-top:16px">
  <div class="sec-head" style="margin-top:0"><span class="sec-ico" style="background:var(--lime)">📣</span><div><h2>Auto Broadcast</h2><small>1 pesan dikirim ke semua Muse satu-satu otomatis — nggak usah ngetik per akun</small></div></div>
  <textarea id="bcText" rows="3" placeholder="Tulis perintah buat semua Muse…" style="width:100%;padding:13px 15px;border:var(--border-soft);border-radius:var(--r-md);font:inherit;font-size:15px;background:#fff;resize:vertical"></textarea>
  <div class="btns" style="margin-top:12px"><button class="act open" id="bcSend">📣 Kirim ke semua Muse</button><button class="act danger" id="bcStop" disabled>⏹ Berhenti</button></div>
@@ -122,7 +122,7 @@ Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension
 <br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
- <div class="stage-bar"><button id="backBtn">← Akun</button><b id="stageName">Muse</b><span class="sp"></span>
+ <div class="stage-bar"><button id="backBtn">← Room Chat</button><b id="stageName">Muse</b><span class="sp"></span>
  <button id="reloadBtn">↻ Muat ulang</button><button id="tabBtn">Buka tab baru ↗</button></div>
  <iframe id="frame" title="Muse" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; storage-access" referrerpolicy="no-referrer-when-downgrade"></iframe>
  <div id="fallback">Muse-nya nggak mau tampil di dalam web ini (diblokir muse.ai).<br>Buka di tab baru aja, loginnya tetap kesimpen di browser ini.<br><a href="https://muse.ai/" target="_blank" rel="noopener">Buka muse.ai ↗</a></div>
@@ -155,7 +155,7 @@ function render(){
  const add=$("addBtn");if(add)add.onclick=addAccount;
  renderDetail();
  const act=accounts.find(a=>a.active);
- $("sessPill").textContent=act?("Aktif: "+act.name):"Sesi browser ini";
+ $("sessPill").textContent=act?("Aktif: "+act.name):"Room Chat";
 }
 function select(id){sel=id;render();$("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function cur(){return accounts.find(a=>a.id===sel)}

@@ -1,1 +1,54 @@
-{"background":{"service_worker":"background.js"},"content_scripts":[{"js":["content.js"],"matches":["https://gadutt.github.io/multi-agent-account-manager/multi-muse/*"],"run_at":"document_start"}],"declarative_net_request":{"rule_resources":[{"enabled":true,"id":"allow_frame","path":"rules.json"}]},"description":"Pendamping web MultiMuse: simpan & tanam cookie sesi muse.ai per akun, dan izinkan muse.ai tampil di dalam web MultiMuse.","host_permissions":["https://muse.ai/*","https://*.muse.ai/*"],"manifest_version":3,"name":"MultiMuse Companion","permissions":["cookies","storage","declarativeNetRequest"],"version":"1.0.0"}
+{
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://gadutt.github.io/multi-agent-account-manager/*"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "enabled": true,
+        "id": "allow_frame",
+        "path": "rules.json"
+      }
+    ]
+  },
+  "description": "Pendamping web MultiMuse: simpan & tanam cookie sesi muse.ai per akun, dan izinkan muse.ai tampil di dalam web MultiMuse.",
+  "host_permissions": [
+    "https://muse.ai/*",
+    "https://*.muse.ai/*"
+  ],
+  "manifest_version": 3,
+  "name": "MultiMuse Companion",
+  "permissions": [
+    "cookies",
+    "storage",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess",
+    "tabs"
+  ],
+  "version": "1.1.0",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "MultiMuse",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

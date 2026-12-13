@@ -41,7 +41,7 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
   <div class="card">
    <div class="row"><input id="custom" class="grow" placeholder="Nama custom (opsional), mis. gadut123">
    <button class="lime" id="create">＋ Bikin alamat</button></div>
-   <p class="note">Kosongin nama = dibikinin acak. Domain dari mail.tm.</p>
+   <p class="note">Kosongin nama = dibikinin acak. Domain dari Guerrilla Mail (sharklasers.com).</p>
    <div id="addrs"></div>
   </div>
 
@@ -58,27 +58,28 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
    <p class="note" id="rMeta"></p><div id="readerBody"></div>
   </div>
 
-  <p class="note">Catatan jujur: alamat dari provider mail.tm bisa kedaluwarsa suatu saat, tapi salinan pesan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
+  <p class="note">Catatan jujur: email di provider cuma disimpan ±1 jam, jadi buka web ini biar pesannya ke-cache, tapi salinan pesan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
  </div>
 </div><div id="toast"></div>
 <script>
-const API="https://api.mail.tm",K="tempMail.v1";
+const API="https://api.guerrillamail.com/ajax.php",K="tempMail.v2";
 let state=JSON.parse(localStorage.getItem(K)||'{"accounts":[],"active":null,"cache":{}}');
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function save(){localStorage.setItem(K,JSON.stringify(state))}
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-async function api(path,opts={},token){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opts.headers||{})}});if(!r.ok)throw new Error("HTTP "+r.status);return r.status===204?null:r.json()}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+async function gm(params){const u=API+"?"+new URLSearchParams(params);const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
 async function create(){
  const btn=$("create");btn.disabled=true;btn.textContent="⏳ Bikin…";
  try{
-  const dom=(await api("/domains"))["hydra:member"].find(d=>d.isActive).domain;
   const name=($("custom").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"")||"user"+rand(8));
-  const address=name+"@"+dom,password=rand(16)+"A1!";
-  await api("/accounts",{method:"POST",body:JSON.stringify({address,password})});
-  const {token}=await api("/token",{method:"POST",body:JSON.stringify({address,password})});
-  state.accounts.push({address,password,token,created:Date.now()});state.active=address;save();render();toast("Alamat jadi: "+address);refresh();
- }catch(e){toast("Gagal bikin alamat ("+e.message+"). Coba nama lain.")}
+  if(state.accounts.some(a=>a.user===name))throw new Error("nama sudah tersimpan");
+  const s=await gm({f:"get_email_address",ip:"127.0.0.1",agent:"Mozilla"});
+  const r=await gm({f:"set_email_user",email_user:name,lang:"en",sid_token:s.sid_token});
+  const address=name+"@sharklasers.com";
+  state.accounts.push({address,user:name,sid:r.sid_token||s.sid_token,created:Date.now()});
+  state.active=address;save();render();toast("Alamat jadi: "+address);refresh();
+ }catch(e){toast("Gagal bikin alamat ("+e.message+"). Coba lagi / nama lain.")}
  btn.disabled=false;btn.textContent="＋ Bikin alamat";
 }
 function active(){return state.accounts.find(a=>a.address===state.active)}
@@ -98,11 +99,12 @@ async function refresh(){
  const a=active();if(!a)return;
  $("status").innerHTML='<span class="spin">↻</span> Ngecek inbox…';
  try{
-  let list;try{list=await api("/messages",{},a.token)}catch(e){const {token}=await api("/token",{method:"POST",body:JSON.stringify({address:a.address,password:a.password})});a.token=token;list=await api("/messages",{},token)}
-  const msgs=list["hydra:member"]||[];
+  await gm({f:"set_email_user",email_user:a.user,lang:"en",sid_token:a.sid});
+  const list=await gm({f:"check_email",seq:0,sid_token:a.sid});
+  if(list.sid_token)a.sid=list.sid_token;
   const cached=state.cache[a.address]||[];const byId={};cached.forEach(m=>byId[m.id]=m);
-  msgs.forEach(m=>{byId[m.id]={...byId[m.id],id:m.id,from:m.from?.address||"",subject:m.subject||"(tanpa subjek)",intro:m.intro||"",seen:m.seen,createdAt:m.createdAt}});
-  state.cache[a.address]=Object.values(byId).sort((x,y)=>new Date(y.createdAt)-new Date(x.createdAt));save();render();
+  (list.list||[]).forEach(m=>{const id=String(m.mail_id);byId[id]={...byId[id],id,from:m.mail_from||"",subject:m.mail_subject||"(tanpa subjek)",intro:(m.mail_excerpt||"").slice(0,120),text:m.mail_body||byId[id]?.text||"",seen:!!m.mail_read||byId[id]?.seen,ts:(m.mail_timestamp||0)*1000||byId[id]?.ts||Date.now()}});
+  state.cache[a.address]=Object.values(byId).sort((x,y)=>y.ts-x.ts);save();render();
   $("status").textContent="Terakhir dicek "+new Date().toLocaleTimeString("id-ID")+" · auto-refresh 15 detik";
  }catch(e){$("status").textContent="Gagal ngecek ("+e.message+") — pesan tersimpan tetap ditampilkan.";renderInbox()}
 }
@@ -112,14 +114,15 @@ function renderInbox(){
  $("inbox").innerHTML=msgs.length?msgs.map(m=>`
   <div class="msg ${m.seen?"":"unread"}" onclick="openMsg('${m.id}')">
    <div class="from">${esc(m.from)}</div><div class="subj">${esc(m.subject)}</div>
-   <small>${esc(m.intro)} · ${new Date(m.createdAt).toLocaleString("id-ID")}</small></div>`).join("")
+   <small>${esc(m.intro)} · ${new Date(m.ts).toLocaleString("id-ID")}</small></div>`).join("")
   :'<div class="empty">Inbox kosong. Email yang masuk bakal muncul + kesimpan di sini.</div>';
 }
 window.openMsg=async id=>{
  const a=active();let m=(state.cache[a.address]||[]).find(x=>x.id===id);if(!m)return;
- if(!m.text){try{const full=await api("/messages/"+id,{},a.token);m.text=full.text||(full.html?full.html.join("\n").replace(/<[^>]+>/g," "):"");m.seen=true;save()}catch(e){m.text=m.intro||"(gagal ambil isi)"}}
- $("rSubj").textContent=m.subject;$("rMeta").textContent="Dari: "+m.from+" · "+new Date(m.createdAt).toLocaleString("id-ID");
- $("readerBody").textContent=m.text;$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();
+ if(!m.text){try{const full=await gm({f:"fetch_email",email_id:id,sid_token:a.sid});m.text=(full.mail_body||"").replace(/<[^>]+>/g," ")}catch(e){m.text=m.intro||"(gagal ambil isi)"}}
+ m.seen=true;save();
+ $("rSubj").textContent=m.subject;$("rMeta").textContent="Dari: "+m.from+" · "+new Date(m.ts).toLocaleString("id-ID");
+ $("readerBody").textContent=m.text.replace(/<[^>]+>/g," ");$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();
 };
 $("create").onclick=create;$("refresh").onclick=refresh;$("search").oninput=renderInbox;
 $("closeReader").onclick=()=>$("reader").style.display="none";

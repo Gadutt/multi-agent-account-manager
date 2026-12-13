@@ -26,8 +26,12 @@ button:active{transform:scale(.98)}
 .acct .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.acct .actions button{flex:1;padding:9px 6px;font-size:13px}
 .checkline{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:14px}
 .checkline input{width:18px;height:18px;flex:none}
-.status{font-size:13px;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.status{font-size:14px;margin-top:8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
 .status.ok{color:var(--ok)}.status.bad{color:var(--bad)}.status.warn{color:var(--warn)}
+#cmdStatus{margin-top:12px;border:2px dashed var(--accent2);background:#f5f3ff;border-radius:12px;padding:12px 14px;min-height:56px}
+#cmdStatus:empty::before{content:"💬 Status & balasan Muse bakal muncul di sini setelah lu pencet Kirim.";color:var(--muted);font-size:14px}
+#cmdStatus .status:first-child{margin-top:0}
+button:disabled{opacity:.55;cursor:wait}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#1c1a17;color:#fff;padding:12px 18px;border-radius:99px;font-size:14px;transition:.25s;z-index:50;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%)}
 .transcript{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -123,6 +127,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
 function save(){localStorage.setItem(KEY,JSON.stringify(accounts))}
+// Akun hasil import bisa nggak punya id — kasih id unik biar checkbox broadcast/room nyambung.
+function normalizeAccounts(list){
+ const seen=new Set();let changed=false;
+ for(const a of list){
+  if(!a.id||seen.has(String(a.id))){a.id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);changed=true}
+  a.id=String(a.id);seen.add(a.id);
+  a.name=a.name||"Muse";a.email=a.email||"";a.base=(a.base||"").replace(/\/$/,"");a.key=a.key||"";a.model=a.model||"muse-spark";
+ }
+ return changed;
+}
+if(normalizeAccounts(accounts))save();
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();return true}}
 const hasApi=a=>!!(a.base&&a.key);
 function render(){
@@ -165,15 +180,22 @@ async function callApi(a,messages){
 $("checkAll").onclick=()=>document.querySelectorAll("#cmdChecks .pick").forEach(c=>c.checked=true);
 $("sendCmd").onclick=async()=>{
  const cmd=$("cmd").value.trim();if(!cmd)return toast("Isi perintahnya dulu");
- const picked=[...document.querySelectorAll("#cmdChecks .pick:checked")].map(c=>accounts.find(a=>a.id===c.value));
- if(!picked.length)return toast("Centang akunnya dulu");
- const out=$("cmdStatus");out.innerHTML="";
+ normalizeAccounts(accounts);save();
+ const picked=[...document.querySelectorAll("#cmdChecks .pick:checked")].map(c=>accounts.find(a=>String(a.id)===c.value)).filter(Boolean);
+ const out=$("cmdStatus");
+ if(!picked.length){out.innerHTML='<div class="status warn">⚠️ Centang akunnya dulu, baru pencet Kirim.</div>';out.scrollIntoView({behavior:"smooth",block:"center"});return toast("Centang akunnya dulu")}
+ out.innerHTML='<div class="status">📤 Mengirim ke '+picked.length+' Muse… tunggu, balasan bisa ~30 detik.</div>';
+ out.scrollIntoView({behavior:"smooth",block:"center"});
+ const btn=$("sendCmd");btn.disabled=true;btn.textContent="Mengirim…";
  for(const a of picked){
-  const line=document.createElement("div");line.className="status";line.textContent="⏳ "+a.name+"…";out.appendChild(line);
+  const line=document.createElement("div");line.className="status";line.textContent="⏳ "+a.name+": nunggu balasan…";out.appendChild(line);
   if(!hasApi(a)){await copyText(cmd);line.className="status warn";line.textContent="⚠️ "+a.name+": belum terhubung API — perintah ke-copy, tempel manual ya.";continue}
-  try{const r=await callApi(a,[{role:"user",content:cmd}]);line.className="status ok";line.textContent="✅ "+a.name+" terkirim. Balasan: "+r.slice(0,300)}
-  catch(e){line.className="status bad";line.textContent="❌ "+a.name+" gagal: "+e.message}
- }};
+  try{const r=await callApi(a,[{role:"user",content:cmd}]);line.className="status ok";line.textContent="✅ "+a.name+" terkirim.\n💬 Balasan: "+r.slice(0,1000)}
+  catch(e){line.className="status bad";line.textContent="❌ "+a.name+" gagal: "+e.message+" — cek server/API-nya nyala nggak."}
+  out.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+ btn.disabled=false;btn.textContent="Kirim ke Muse";
+};
 $("roomStop").onclick=()=>{roomStop=true;toast("Ruangan berhenti habis giliran ini")};
 $("roomStart").onclick=async()=>{
  const topic=$("roomTopic").value.trim();if(!topic)return toast("Isi topiknya dulu");
@@ -208,7 +230,7 @@ $("exportBtn").onclick=()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="akun-muse-backup.json";a.click()};
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.accounts)){accounts=j.accounts;save();render();toast("Backup ke-import")}else toast("File backup nggak valid")}catch(_){toast("File backup nggak valid")}};
+ r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.accounts)){accounts=j.accounts;normalizeAccounts(accounts);save();render();toast("Backup ke-import: "+accounts.length+" akun")}else toast("File backup nggak valid")}catch(_){toast("File backup nggak valid")}};
  r.readAsText(f)};
 render();
 </script>

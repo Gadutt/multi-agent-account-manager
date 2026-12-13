@@ -115,6 +115,15 @@ footer button:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
  footer input{padding:13px 16px}
  footer button{padding:13px 18px}
 }
+
+/* ===== Fix mobile overflow ===== */
+html,body{overflow-x:hidden;max-width:100%}
+img,svg,video{max-width:100%}
+.wrap,.panel,header,footer,#thread{min-width:0;max-width:100%}
+.b{overflow-wrap:anywhere}
+footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
+#checks label{max-width:100%}
+@media(max-width:640px){.b{max-width:88%}footer button{padding:13px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>

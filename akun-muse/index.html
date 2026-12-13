@@ -198,6 +198,32 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;lin
  #tabbar button:hover{transform:none;box-shadow:none;background:#2a2a2a;color:#fff}
  #tabbar button.on{background:var(--lime);color:var(--ink);font-weight:800}
 }
+
+/* ===== Fix mobile overflow + sudut kartu bersih ===== */
+html,body{overflow-x:hidden;max-width:100%}
+img,svg,video{max-width:100%}
+.wrap,.panel,.card,.stat,.acct,.sec-head>div{min-width:0;max-width:100%}
+button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.row>*,.toolbar>*{min-width:0}
+.toolbar #search,.toolbar #filter{min-width:0;flex:1 1 140px}
+.checkline{max-width:100%}
+input,textarea,select{min-width:0;max-width:100%}
+.hero h1,.sec-head h2{overflow-wrap:anywhere}
+/* Sudut stat: radius lebih gede + shadow diagonal rapi, sunburst dijauhin dari sudut */
+.stat{border-radius:var(--radius-lg);box-shadow:4px 4px 0 var(--line)}
+.stat:after{right:-52px;top:-52px;opacity:.55}
+.card,.acct{box-shadow:4px 4px 0 var(--line)}
+.acct:hover{box-shadow:6px 6px 0 var(--line)}
+@media(max-width:640px){
+ .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .stat:last-child{grid-column:1/-1}
+ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .nav{flex-wrap:wrap}
+ .chat-send{flex-wrap:wrap}
+ .chat-send button{flex:1 1 100%;padding:13px 18px}
+ .row{flex-direction:column}
+ .row>*{flex:none;width:100%}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>

@@ -106,12 +106,19 @@ button.act:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
 
 <section class="detail" id="detail"></section>
 
+<section class="detail open" id="broadcastBox">
+ <div class="sec-head" style="margin-top:0"><span class="sec-ico" style="background:var(--lime)">📣</span><div><h2>Auto Broadcast</h2><small>1 pesan dikirim ke semua Muse satu-satu otomatis — nggak usah ngetik per akun</small></div></div>
+ <textarea id="bcText" rows="3" placeholder="Tulis perintah buat semua Muse…" style="width:100%;padding:13px 15px;border:var(--border-soft);border-radius:var(--r-md);font:inherit;font-size:15px;background:#fff;resize:vertical"></textarea>
+ <div class="btns" style="margin-top:12px"><button class="act open" id="bcSend">📣 Kirim ke semua Muse</button><button class="act danger" id="bcStop" disabled>⏹ Berhenti</button></div>
+ <div id="bcStatus" style="margin-top:14px;display:grid;gap:8px;font-size:14px"></div>
+</section>
+
 <div class="note" id="extNote"><b id="extStatus">Extension pendamping: belum kedeteksi.</b><br>
 Biar klik card langsung masuk Muse-nya <b>tanpa login lagi</b>, pasang extension pendamping sekali aja (Chrome/Edge/Brave di laptop; HP Android pakai browser yang support extension, mis. Kiwi/Quetta):
 <br>1. Download <a href="https://github.com/Gadutt/multi-agent-account-manager/tree/main/multi-muse/extension" target="_blank" rel="noopener" style="color:var(--violet-deep);font-weight:800">folder extension</a> (zip-nya juga dikirim di chat), ekstrak.
 <br>2. Buka <b>chrome://extensions</b> → nyalain <b>Developer mode</b> → <b>Load unpacked</b> → pilih folder hasil ekstrak.
 <br>3. Balik ke sini, refresh. Status di atas berubah jadi <b>terpasang</b>.
-<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai sampai masuk chat → <b>jangan tutup tab itu</b>, balik sini pencet <b>Simpan sesi ini</b> (harus muncul toast cookie muse.ai + meta.com) → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.<br><b>Versi extension wajib v1.3.0</b> — status di atas nunjukin versi yang terpasang. Kalau masih v1.2.0/lebih lama: hapus extension lama, pasang zip baru, refresh halaman ini, lalu ulangi Login sekali → Simpan sesi (sesi lama cuma cookie muse.ai, kurang cookie Meta-nya).
+<br>4. Per akun: <b>Login sekali (tab)</b> → login di tab muse.ai sampai masuk chat → <b>jangan tutup tab itu</b>, balik sini pencet <b>Simpan sesi ini</b> (harus muncul toast cookie muse.ai + meta.com) → <b>Buka akun</b>. (Login langsung di dalam iframe ditolak muse.ai: "sesi habis" — itu normal.) Habis itu klik card akun mana pun langsung masuk akun itu, nggak login lagi.<br><b>Versi extension wajib v1.4.0 (broadcast butuh v1.4.0)</b> — status di atas nunjukin versi yang terpasang. Kalau masih v1.2.0/lebih lama: hapus extension lama, pasang zip baru, refresh halaman ini, lalu ulangi Login sekali → Simpan sesi (sesi lama cuma cookie muse.ai, kurang cookie Meta-nya).
 <br><b>Hati-hati:</b> sesi tersimpan di browser ini aja. Jangan kasih file/backup sesi ke orang — itu sama kayak kasih akun lu.</div>
 
 <section id="stage">
@@ -252,5 +259,38 @@ function extCall(type,cookies,ls){
  });
 }
 let _p=0;const _pi=setInterval(()=>{extCall("mm-ping").then(r=>{if(r&&r.ok){extReady=true;extVersion=r.version||"";extStatus();clearInterval(_pi)}});if(++_p>8)clearInterval(_pi)},1500);
+
+/* ===== Auto Broadcast: antre per akun, extension ngetik+enter di iframe ===== */
+let bcAbort=false;
+function bcRow(a,txt){let el=document.querySelector(`[data-bc="${a.id}"]`);if(!el){el=document.createElement("div");el.dataset.bc=a.id;$("bcStatus").appendChild(el)}el.innerHTML=`<b>${esc(a.name)}</b> — ${esc(txt)}`}
+function typeInFrame(text){return new Promise(res=>{const id=Math.random().toString(36).slice(2);
+ const h=ev=>{const d=ev.data;if(d&&d.source==="multimuse-ext"&&d.type==="mm-typed"&&d.id===id){window.removeEventListener("message",h);res(d)}};
+ window.addEventListener("message",h);
+ $("frame").contentWindow.postMessage({source:"multimuse-web",type:"mm-type",id,text},"*");
+ setTimeout(()=>{window.removeEventListener("message",h);res(null)},45000)})}
+$("bcStop").onclick=()=>{bcAbort=true;toast("Broadcast berhenti habis akun ini")};
+$("bcSend").onclick=async()=>{
+ const text=$("bcText").value.trim();if(!text)return toast("Tulis pesannya dulu");
+ const targets=accounts.filter(a=>a.cookies&&a.cookies.length);
+ if(!targets.length)return toast("Belum ada akun dengan sesi tersimpan");
+ if(!extReady)return toast("Extension belum terpasang — broadcast butuh v1.4.0");
+ bcAbort=false;$("bcSend").disabled=true;$("bcStop").disabled=false;$("bcStatus").innerHTML="";
+ for(const a of targets){
+  if(bcAbort){bcRow(a,"⏹ dilewati (berhenti)");continue}
+  bcRow(a,"⏳ nanem sesi…");
+  const r=await extCall("mm-set-cookies",a.cookies,a.ls);
+  if(!r||!r.ok){bcRow(a,"❌ extension gagal nanem sesi");continue}
+  touch(a);$("stage").className="open";$("stageName").textContent="📣 "+a.name;$("fallback").className="";
+  const f=$("frame");f.style.display="block";frameLoaded=false;f.src="https://muse.ai/";
+  bcRow(a,"⏳ nunggu Muse kebuka…");
+  await new Promise(res=>{const t=setInterval(()=>{if(frameLoaded){clearInterval(t);res()}},400);setTimeout(()=>{clearInterval(t);res()},20000)});
+  await new Promise(res=>setTimeout(res,3500));
+  bcRow(a,"⌨️ ngetik + kirim…");
+  const d=await typeInFrame(text);
+  bcRow(a,d&&d.ok?"✅ terkirim":("❌ gagal"+(d&&d.err?(": "+d.err):" (timeout — extension v1.4.0 udah terpasang?)")));
+  await new Promise(res=>setTimeout(res,2500));
+ }
+ $("bcSend").disabled=false;$("bcStop").disabled=true;toast("Broadcast selesai 📣");
+};
 render();
 </script></body></html>

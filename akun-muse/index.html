@@ -207,20 +207,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  </form>
 </section>
 
-<section class="card">
- <div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Grup bareng semua Muse — lu kirim, semua bales di grup ini</small></div></div>
- <div class="checks" id="roomChecks"></div>
- <div class="transcript" id="transcript"></div>
- <div class="row" style="margin-top:12px">
-  <input id="roomTopic" placeholder="Ketik pesan ke grup…" style="flex:1">
-  <button class="primary" id="roomStart">Kirim</button>
-  <button class="ghost hidden" id="roomStop">Berhenti</button>
- </div>
- <div class="row" style="margin-top:12px">
-  <button class="ghost" id="copyTranscript">Salin transkrip</button>
-  <button class="ghost" id="clearRoom">Bersihkan ruangan</button>
- </div>
-</section>
+<section class="card"><div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Grup chat bareng semua Muse</small></div></div><a href="ruangan.html"><button class="primary" style="width:100%;margin-top:8px">Buka Ruangan</button></a></section>
 
 <section class="card">
  <div class="sec-head"><div class="sec-ico">🧩</div><div><h2>Skill pr.social</h2><small>Copy perintah ini, tempel ke Muse mana pun, dia pasang skill-nya sendiri</small></div></div>
@@ -290,12 +277,7 @@ function render(){
   :(accounts.length?'<div class="empty">Nggak ada akun yang cocok sama pencarian/filter.</div>'
                    :'<div class="empty">Belum ada akun.<br>Pencet <b>+ Tambah akun</b> atau Import backup di bawah.</div>');
  const checks=accounts.map(a=>`<label class="checkline"><input type="checkbox" class="pick" value="${a.id}"><span>${esc(a.name)} ${hasApi(a)?"":"<small>(belum ada API)</small>"}</span></label>`).join("")||'<div class="empty">Tambah akun dulu.</div>';
- $("cmdChecks").innerHTML=checks;$("roomChecks").innerHTML=checks;
- renderTranscript();
-}
-function renderTranscript(){
- $("transcript").innerHTML=transcript.map((m,i)=>m.sys?`<div class="msg sys">${esc(m.text)}</div>`:`<div class="msg ${i%2?"right":"left"}"><div class="who">${esc(m.who)}</div>${esc(m.text)}</div>`).join("");
- localStorage.setItem(ROOMKEY,JSON.stringify(transcript));
+ $("cmdChecks").innerHTML=checks;
 }
 window.loginAcct=async id=>{const a=accounts.find(x=>x.id===id);if(a.email)await copyText(a.email);window.open("https://muse.ai","_blank");toast(a.email?"Email ke-copy, Muse kebuka":"Muse kebuka")};
 window.copyEmail=async id=>{const a=accounts.find(x=>x.id===id);await copyText(a.email||"");toast("Email ke-copy")};
@@ -374,28 +356,6 @@ $("sendCmd").onclick=async()=>{
  }
  btn.disabled=false;btn.textContent="🚀 Kirim ke Muse";
 };
-/* ===== Ruangan ===== */
-$("roomStop").onclick=()=>{roomStop=true;toast("Ruangan berhenti habis giliran ini")};
-$("roomStart").onclick=async()=>{
- const topic=$("roomTopic").value.trim();if(!topic)return toast("Ketik pesannya dulu");
- const picked=[...document.querySelectorAll("#roomChecks .pick:checked")].map(c=>accounts.find(a=>a.id===c.value)).filter(hasApi);
- if(picked.length<1)return toast("Centang minimal 1 Muse yang terhubung API");
- $("roomTopic").value="";
- roomStop=false;$("roomStart").classList.add("hidden");$("roomStop").classList.remove("hidden");
- transcript.push({who:"Lu",text:topic});renderTranscript();
- for(const a of picked){
-  if(roomStop)break;
-  const history=transcript.filter(m=>!m.sys).map(m=>m.who+": "+m.text).join("\n");
-  const prompt=`Kamu ${a.name}, lagi di grup chat bareng user dan Muse lain (${picked.map(x=>x.name).join(", ")}). Ini obrolan grupnya:\n${history}\nBales sebagai ${a.name} dengan singkat dan natural, kayak di grup WhatsApp. Jangan ngulang yang udah dibilang.`;
-  try{const reply=await callApi(a,[{role:"user",content:prompt}]);transcript.push({who:a.name,text:reply})}
-  catch(e){transcript.push({sys:true,text:a.name+" gagal bales: "+e.message})}
-  renderTranscript();
- }
- $("roomStart").classList.remove("hidden");$("roomStop").classList.add("hidden");$("roomTopic").focus();
-};
-$("roomTopic").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("roomStart").click()}});
-$("copyTranscript").onclick=async()=>{await copyText(transcript.map(m=>m.sys?m.text:m.who+": "+m.text).join("\n"));toast("Transkrip ke-copy")};
-$("clearRoom").onclick=()=>{transcript=[];renderTranscript()};
 const SKILL_PROMPT=`Pelajari dan pasang skill pr.social ini, simpan sebagai custom skill di ~/workspace/custom-skills/pr-social/SKILL.md, lalu ikuti isinya setiap garap pr.social:
 - Garap manual lewat web cloud browser, jangan pakai API kecuali gue bilang.
 - Pola: batch 10 tugas, jeda 5 menit, bayaran tertinggi dulu. Skip tugas komentar yang minta screenshot.

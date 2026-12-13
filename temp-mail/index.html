@@ -40,8 +40,12 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
 
   <div class="card">
    <div class="row"><input id="custom" class="grow" placeholder="Nama custom (opsional), mis. gadut123">
+   <select id="domain" style="font:inherit;font-weight:700;border:1.5px solid #111;border-radius:12px;padding:11px;background:#fff">
+    <option value="gearvault">@gearvault.fun (punya sendiri)</option>
+    <option value="guerrilla">@sharklasers.com</option>
+   </select>
    <button class="lime" id="create">＋ Bikin alamat</button></div>
-   <p class="note">Kosongin nama = dibikinin acak. Domain dari Guerrilla Mail (sharklasers.com).</p>
+   <p class="note">Kosongin nama = dibikinin acak. @gearvault.fun domain sendiri — aktif setelah nameserver Cloudflare kepasang di Hostinger. @sharklasers.com langsung bisa dipakai.</p>
    <div id="addrs"></div>
   </div>
 
@@ -58,11 +62,11 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
    <p class="note" id="rMeta"></p><div id="readerBody"></div>
   </div>
 
-  <p class="note">Catatan jujur: email di provider cuma disimpan ±1 jam, jadi buka web ini biar pesannya ke-cache, tapi salinan pesan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
+  <p class="note">Catatan jujur: @sharklasers.com di provider cuma disimpan ±1 jam (buka web ini biar ke-cache). @gearvault.fun disimpan 30 hari di server sendiri. Salinan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
  </div>
 </div><div id="toast"></div>
 <script>
-const API="https://api.guerrillamail.com/ajax.php",K="tempMail.v2";
+const API="https://api.guerrillamail.com/ajax.php",GV="https://gearvault-tempmail.gadutt.workers.dev",K="tempMail.v2";
 let state=JSON.parse(localStorage.getItem(K)||'{"accounts":[],"active":null,"cache":{}}');
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function save(){localStorage.setItem(K,JSON.stringify(state))}
@@ -73,7 +77,14 @@ async function create(){
  const btn=$("create");btn.disabled=true;btn.textContent="⏳ Bikin…";
  try{
   const name=($("custom").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"")||"user"+rand(8));
-  if(state.accounts.some(a=>a.user===name))throw new Error("nama sudah tersimpan");
+  if($("domain").value==="gearvault"){
+   const address=name+"@gearvault.fun";
+   if(state.accounts.some(a=>a.address===address))throw new Error("alamat sudah tersimpan");
+   state.accounts.push({address,user:name,type:"gearvault",created:Date.now()});
+   state.active=address;save();render();toast("Alamat jadi: "+address);refresh();
+   btn.disabled=false;btn.textContent="＋ Bikin alamat";return;
+  }
+  if(state.accounts.some(a=>a.user===name&&a.type!=="gearvault"))throw new Error("nama sudah tersimpan");
   const s=await gm({f:"get_email_address",ip:"127.0.0.1",agent:"Mozilla"});
   const r=await gm({f:"set_email_user",email_user:name,lang:"en",sid_token:s.sid_token});
   const address=name+"@sharklasers.com";
@@ -99,6 +110,15 @@ async function refresh(){
  const a=active();if(!a)return;
  $("status").innerHTML='<span class="spin">↻</span> Ngecek inbox…';
  try{
+  if(a.type==="gearvault"){
+   const r=await fetch(GV+"/api/list?address="+encodeURIComponent(a.address));if(!r.ok)throw new Error("HTTP "+r.status);
+   const list=await r.json();
+   const cached=state.cache[a.address]||[];const byId={};cached.forEach(m=>byId[m.id]=m);
+   (list.mails||[]).forEach(m=>{byId[m.id]={...byId[m.id],id:m.id,from:m.from,subject:m.subject,intro:m.intro||"",ts:new Date(m.date).getTime(),seen:byId[m.id]?.seen}});
+   state.cache[a.address]=Object.values(byId).sort((x,y)=>y.ts-x.ts);save();render();
+   $("status").textContent="Terakhir dicek "+new Date().toLocaleTimeString("id-ID")+" · auto-refresh 15 detik";
+   return;
+  }
   await gm({f:"set_email_user",email_user:a.user,lang:"en",sid_token:a.sid});
   const list=await gm({f:"check_email",seq:0,sid_token:a.sid});
   if(list.sid_token)a.sid=list.sid_token;
@@ -119,7 +139,10 @@ function renderInbox(){
 }
 window.openMsg=async id=>{
  const a=active();let m=(state.cache[a.address]||[]).find(x=>x.id===id);if(!m)return;
- if(!m.text){try{const full=await gm({f:"fetch_email",email_id:id,sid_token:a.sid});m.text=(full.mail_body||"").replace(/<[^>]+>/g," ")}catch(e){m.text=m.intro||"(gagal ambil isi)"}}
+ if(!m.text){try{
+   if(a.type==="gearvault"){const full=await (await fetch(GV+"/api/read?address="+encodeURIComponent(a.address)+"&id="+encodeURIComponent(id))).json();m.text=full.text||(full.html||"").replace(/<[^>]+>/g," ")}
+   else{const full=await gm({f:"fetch_email",email_id:id,sid_token:a.sid});m.text=(full.mail_body||"").replace(/<[^>]+>/g," ")}
+  }catch(e){m.text=m.intro||"(gagal ambil isi)"}}
  m.seen=true;save();
  $("rSubj").textContent=m.subject;$("rMeta").textContent="Dari: "+m.from+" · "+new Date(m.ts).toLocaleString("id-ID");
  $("readerBody").textContent=m.text.replace(/<[^>]+>/g," ");$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();

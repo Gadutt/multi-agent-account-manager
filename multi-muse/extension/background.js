@@ -1,4 +1,4 @@
-/* MultiMuse Companion v1.3.0 — background.
+/* MultiMuse Companion v1.4.0 — background.
    v1.2 gagal di HP: cuma cookie muse.ai yang disimpan, padahal login Muse
    lewat Meta (meta.com/facebook.com). Di iframe lintas situs cookie Meta
    SameSite=Lax nggak terkirim -> "Sesi login habis" / pilih akun Meta lagi.
@@ -7,7 +7,7 @@
    muse.ai (di iframe, storage kepisah dari tab login).
    Cookie TIDAK dikirim ke mana-mana selain balik ke halaman MultiMuse lu. */
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const DOMAINS = ["muse.ai", "meta.com", "facebook.com", "instagram.com"];
 const TOP = "https://gadutt.github.io";
 

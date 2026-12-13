@@ -46,7 +46,7 @@ body{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased
 .ava img{width:100%;height:100%;object-fit:cover}
 .ava i{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#cfcfcf;border:2px solid var(--line)}
 .ava i.on{background:var(--lime)}
-.slot .meta{flex:1;min-width:0}.slot .name-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.slot b{font-size:19px;font-family:var(--head);overflow-wrap:anywhere}.slot .pill-badge{display:inline-flex;padding:4px 11px;border-radius:var(--pill);font-size:11px;font-weight:800;border:var(--border-soft);background:var(--lime)}.slot .pill-badge.off{background:var(--peach);color:#92400e}.slot .pill-badge.typing{background:var(--lilac);color:var(--violet-deep)}.slot small{color:var(--muted);font-size:13px;display:block;margin-top:4px;overflow-wrap:anywhere;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot .chev{font-size:30px;font-weight:800;color:var(--muted);flex:none;line-height:1}
+.slot .meta{flex:1;min-width:0}.slot .name-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.slot b{font-size:19px;font-family:var(--head);overflow-wrap:anywhere}.slot .pill-badge{display:inline-flex;padding:4px 11px;border-radius:var(--pill);font-size:11px;font-weight:800;border:var(--border-soft);background:var(--lime)}.slot .pill-badge.off{background:var(--peach);color:#92400e}.slot .pill-badge.typing{background:var(--lilac);color:var(--violet-deep)}.slot small{color:var(--muted);font-size:13px;display:block;margin-top:4px;overflow-wrap:anywhere;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot .chev{font-size:30px;font-weight:800;color:var(--muted);flex:none;line-height:1}.slot .gear{position:absolute;top:10px;right:12px;width:34px;height:34px;display:grid;place-items:center;border:var(--border-soft);border-radius:50%;background:#fff;font-weight:800;font-size:18px;z-index:3}.slot .gear:hover{background:var(--lime)}
 .slot.add{border:2px dashed #bdbdbd;background:#fff;color:var(--muted);box-shadow:none}
 .slot.add:hover{border-color:var(--violet-deep);color:var(--violet-deep)}
 .slot.add{justify-content:center;text-align:center}.slot.add .plus{font-size:30px;line-height:1;font-family:var(--head)}
@@ -68,20 +68,20 @@ button.act:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
 .note{background:#fff;border:2px dashed var(--violet-deep);border-radius:var(--r-lg);padding:16px 18px;font-size:13.5px;line-height:1.65;color:var(--ink);margin-bottom:18px}
 .note b{color:var(--violet-deep)}#extStatus{color:var(--ink)}
 #stage{display:none;background:var(--frame);border:var(--border);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow-lg)}
-#stage.open{display:block}
+#stage.open{display:block;position:fixed;inset:0;z-index:50;border:0;border-radius:0}
 .stage-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--frame);color:#fff;flex-wrap:wrap}
 .stage-bar b{font-family:var(--head)}
 .stage-bar button{border:1.5px solid #444;background:#2a2a2a;color:#fff;border-radius:var(--pill);padding:8px 15px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .stage-bar button:hover{background:var(--lime);color:var(--ink);border-color:var(--line)}
 .stage-bar .sp{flex:1}
-#frame{width:100%;height:calc(100dvh - 170px);min-height:480px;border:0;display:block;background:#fff}
+#frame{width:100%;height:calc(100dvh - 58px);min-height:0;border:0;display:block;background:#fff}
 #fallback{display:none;padding:26px 20px;text-align:center;background:var(--surface);line-height:1.7}
 #fallback.show{display:block}
 #fallback a{display:inline-block;margin-top:12px;background:var(--frame);color:#fff;font-weight:800;padding:14px 26px;border-radius:var(--pill);text-decoration:none;box-shadow:var(--shadow-sm)}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);border:2px dashed #bdbdbd;border-radius:var(--r-md);padding:26px;line-height:1.6;background:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--frame);color:#fff;border:var(--border);padding:13px 22px;border-radius:var(--pill);font-size:14px;font-weight:700;transition:.25s;z-index:60;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
 #toast.show{transform:translateX(-50%)}
-@media(max-width:640px){body{padding:0}.wrap{border-radius:0;padding:0;box-shadow:none;min-height:100dvh}.nav{padding:14px 16px}.cats{order:3;width:100%;overflow-x:auto}.cats a{flex:1;text-align:center;white-space:nowrap}.profile div{display:none}.panel{border-radius:var(--r-lg) var(--r-lg) 0 0;padding:18px 14px 28px;min-height:calc(100dvh - 110px)}.hero h1{font-size:32px}.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:16px}.stat{min-width:0;padding:11px 12px}.stat b{font-size:22px}.grid{gap:12px}.slot{padding:16px;gap:14px}.ava{width:60px;height:60px;font-size:23px}#frame{height:calc(100dvh - 150px)}}
+@media(max-width:640px){body{padding:0}.wrap{border-radius:0;padding:0;box-shadow:none;min-height:100dvh}.nav{padding:14px 16px}.cats{order:3;width:100%;overflow-x:auto}.cats a{flex:1;text-align:center;white-space:nowrap}.profile div{display:none}.panel{border-radius:var(--r-lg) var(--r-lg) 0 0;padding:18px 14px 28px;min-height:calc(100dvh - 110px)}.hero h1{font-size:32px}.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:16px}.stat{min-width:0;padding:11px 12px}.stat b{font-size:22px}.grid{gap:12px}.slot{padding:16px;gap:14px}.ava{width:60px;height:60px;font-size:23px}#frame{height:calc(100dvh - 58px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="wrap">
@@ -101,7 +101,7 @@ button.act:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
   <div class="stat"><b id="statSess">0</b><span>Sesi tersimpan</span></div>
  </div>
 </section>
-<div class="sec-head"><span class="sec-ico">👥</span><div><h2>Akun Muse <span class="count" id="count"></span></h2><small>Klik card buat detail, Buka akun buat masuk</small></div></div>
+<div class="sec-head"><span class="sec-ico">👥</span><div><h2>Akun Muse <span class="count" id="count"></span></h2><small>Klik card langsung masuk chat Muse-nya · ⋯ buat pengaturan akun</small></div></div>
 <div class="grid" id="grid"></div>
 
 <section class="detail" id="detail"></section>
@@ -148,10 +148,10 @@ function render(){
  let chats={},st={};try{chats=JSON.parse(localStorage.getItem("akunMuse.chats")||"{}")}catch(e){}try{st=JSON.parse(localStorage.getItem("akunMuse.status")||"{}")}catch(e){}
  const lastMsg=a=>{const t=chats[a.id]||chats[a.name]||[];const m=[...t].reverse().find(x=>x&&(x.text||x.content));return m?(m.text||m.content):""};
  const statusOf=a=>{const x=st[a.id]||st[a.name]||{};if(x.state==="typing"||x.typing)return["✍️ lagi ngetik…","typing"];if(a.active)return["● API online",""];if(a.cookies&&a.cookies.length)return["💾 sesi tersimpan",""];if(a.loginMarked)return["● sudah login",""];return["○ idle","off"]};
- h+=accounts.map(a=>{const[bd,bc]=statusOf(a),lm=lastMsg(a);return `<button class="slot ${a.active?"active":""}" data-id="${a.id}">${a.active?'<span class="tag">DIPANTAU</span>':""}${avaHTML(a)}<span class="meta"><span class="name-row"><b>${esc(a.name)}</b><span class="pill-badge ${bc}">${bd}</span></span><small>${esc(lm||a.email||(a.loginMarked?"Sudah login":"Belum ditandai login"))}</small></span><span class="chev">›</span></button>`}).join("");
+ h+=accounts.map(a=>{const[bd,bc]=statusOf(a),lm=lastMsg(a);return `<button class="slot ${a.active?"active":""}" data-id="${a.id}">${a.active?'<span class="tag">DIPANTAU</span>':""}${avaHTML(a)}<span class="meta"><span class="name-row"><b>${esc(a.name)}</b><span class="pill-badge ${bc}">${bd}</span></span><small>${esc(lm||a.email||(a.loginMarked?"Sudah login":"Belum ditandai login"))}</small></span><span class="chev">›</span><span class="gear" data-gear="${a.id}" title="Pengaturan akun">⋯</span></button>`}).join("");
  if(accounts.length<MAX)h+=`<button class="slot add" id="addBtn"><div class="plus">+</div><b>Tambah</b><small>Ketuk untuk tambah</small></button>`;
  g.innerHTML=h;
- g.querySelectorAll(".slot[data-id]").forEach(el=>el.onclick=()=>select(el.dataset.id));
+ g.querySelectorAll(".slot[data-id]").forEach(el=>el.onclick=e=>{const gr=e.target.closest("[data-gear]");const a=accounts.find(x=>x.id===el.dataset.id);if(gr){e.stopPropagation();select(el.dataset.id);return}if(a){sel=a.id;openInWeb(a)}});
  const add=$("addBtn");if(add)add.onclick=addAccount;
  renderDetail();
  const act=accounts.find(a=>a.active);
@@ -220,7 +220,7 @@ async function openInWeb(a){
  toast(a.cookies&&a.cookies.length?("Buka "+a.name+" — langsung masuk"):"Belum ada sesi: pencet 🔑 Login sekali (tab), lalu Simpan sesi ini");
 }
 $("frame").addEventListener("load",()=>{frameLoaded=true;clearTimeout(frameTimer)});
-$("backBtn").onclick=()=>{$("stage").className="";$("frame").src="about:blank";window.scrollTo({top:0,behavior:"smooth"})};
+$("backBtn").onclick=()=>{$("stage").className="";$("frame").src="about:blank";render();window.scrollTo({top:0,behavior:"smooth"})};
 $("reloadBtn").onclick=()=>{const a=cur();if(a)openInWeb(a)};
 $("tabBtn").onclick=()=>window.open("https://muse.ai/","_blank","noopener");
 function addAccount(){
@@ -228,7 +228,7 @@ function addAccount(){
  const name=prompt("Nama akun Muse-nya (mis. Maren):");if(!name||!name.trim())return;
  const email=prompt("Email akun itu (buat pengingat/salin):","")||"";
  const a={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name.trim(),email:email.trim(),avatar:"",loginMarked:false,active:false,lastOpened:0};
- accounts.push(a);sel=a.id;save();render();toast("Akun "+a.name+" ditambah — pencet Buka akun buat login");
+ accounts.push(a);sel=a.id;save();render();toast("Akun "+a.name+" ditambah — klik card-nya buat masuk");
 }
 $("avaFile").onchange=e=>{
  const file=e.target.files[0],a=cur();e.target.value="";

@@ -137,7 +137,8 @@ button:disabled{opacity:.55;cursor:wait}
  transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 4px 0 rgba(17,17,17,.35)}
 #toast.show{transform:translateX(-50%)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;line-height:1.7}
-@media(max-width:520px){.panel{padding:16px 13px}.card{padding:16px}.grid{grid-template-columns:1fr}.nav .tag{display:none}}
+#tabbar{display:none}
+@media(max-width:520px){.panel{padding:10px 10px 76px}.card{padding:13px;margin-top:10px}.grid{grid-template-columns:1fr 1fr;gap:8px}.nav .tag{display:none}.hero h1{font-size:26px}.hero p{display:none}.stats{margin-top:8px}section.card{display:none}section.card.tab-on{display:block}#tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:#111;z-index:50}#tabbar button{flex:1;background:none;color:#fff;border:0;padding:13px 2px;font-size:12px}#tabbar button.on{color:#e2f24a;font-weight:800}textarea{min-height:56px}}
 </style>
 </head>
 <body>
@@ -156,7 +157,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  </div>
 </header>
 
-<section class="card hero-card">
+<section class="card hero-card" data-tab="broadcast">
  <div class="sec-head"><div class="sec-ico">📣</div><div><h2>Broadcast perintah</h2><small>Satu perintah, nyampe ke semua Muse yang dicentang</small></div></div>
  <textarea id="cmd" placeholder="Ketik perintah buat Muse lu di sini…"></textarea>
  <div class="checks" id="cmdChecks"></div>
@@ -168,7 +169,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  <p class="note">Akun yang udah diisi API nerima otomatis, balesannya muncul di kotak ungu di atas (bisa ~30 detik). Yang belum, perintahnya ke-copy buat ditempel manual — nggak ada status pura-pura terkirim.</p>
 </section>
 
-<section class="card hidden" id="chatPanel">
+<section class="card hidden" id="chatPanel" data-tab="akun">
  <div class="sec-head"><div class="sec-ico">💬</div><div><h2 id="chatTitle">Chat Muse</h2><small id="chatSub">Ngobrol satu-satu</small></div></div>
  <div class="chat-thread" id="chatThread"></div>
  <div class="chat-send">
@@ -181,7 +182,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  </div>
 </section>
 
-<section class="card">
+<section class="card" data-tab="akun">
  <div class="sec-head"><div class="sec-ico">👥</div><div><h2>Akun Muse</h2><small>Shortcut login, chat, dan quick actions tiap akun</small></div></div>
  <div class="toolbar">
   <input id="search" placeholder="🔎 Cari nama / email…">
@@ -207,14 +208,14 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  </form>
 </section>
 
-<section class="card"><div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Grup chat bareng semua Muse</small></div></div><a href="ruangan.html"><button class="primary" style="width:100%;margin-top:8px">Buka Ruangan</button></a></section>
+<section class="card" data-tab="ruangan"><div class="sec-head"><div class="sec-ico">🛋️</div><div><h2>Ruangan Muse</h2><small>Grup chat bareng semua Muse</small></div></div><a href="ruangan.html"><button class="primary" style="width:100%;margin-top:8px">Buka Ruangan</button></a></section>
 
-<section class="card">
+<section class="card" data-tab="lain">
  <div class="sec-head"><div class="sec-ico">🧩</div><div><h2>Skill pr.social</h2><small>Copy perintah ini, tempel ke Muse mana pun, dia pasang skill-nya sendiri</small></div></div>
  <button class="primary" id="copySkill" style="width:100%;margin-top:8px">Copy Perintah Skill pr.social</button>
 </section>
 
-<section class="card">
+<section class="card" data-tab="lain">
  <div class="sec-head"><div class="sec-ico">💾</div><div><h2>Backup</h2><small>Pindah perangkat tanpa kehilangan akun</small></div></div>
  <div class="row" style="margin-top:8px">
   <button class="ghost" id="exportBtn">⬇️ Export backup</button>
@@ -228,7 +229,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
 <footer>Akun Muse Manager 🪄<br>Data tersimpan lokal di browser ini — bukan di server, bukan di repo.</footer>
 </div>
 </div>
-<div id="toast"></div>
+<nav id="tabbar"><button data-go="broadcast" class="on">📣 Broadcast</button><button data-go="akun">👥 Akun</button><button onclick="location.href='ruangan.html'">🛋️ Ruangan</button><button data-go="lain">🧩 Lainnya</button></nav><div id="toast"></div>
 <script>
 const KEY="akunMuse.v1",ROOMKEY="akunMuse.room",CHATKEY="akunMuse.chats";
 let accounts=JSON.parse(localStorage.getItem(KEY)||"[]");
@@ -308,7 +309,7 @@ function renderChat(){
   :'<div class="bubble sys">Belum ada obrolan. Tulis pesan pertama lu di bawah 👇</div>';
  $("chatThread").scrollTop=$("chatThread").scrollHeight;
 }
-window.openChat=id=>{chatAcctId=id;$("chatPanel").classList.remove("hidden");renderChat();$("chatPanel").scrollIntoView({behavior:"smooth"});$("chatInput").focus()};
+window.openChat=id=>{if(window.innerWidth<=520&&typeof setTab==="function")setTab("akun");chatAcctId=id;$("chatPanel").classList.remove("hidden");renderChat();$("chatPanel").scrollIntoView({behavior:"smooth"});$("chatInput").focus()};
 $("chatClose").onclick=()=>$("chatPanel").classList.add("hidden");
 $("chatClear").onclick=()=>{if(chatAcctId){chats[chatAcctId]=[];saveChats();renderChat();toast("Chat dibersihkan")}};
 async function sendChat(text){
@@ -374,6 +375,8 @@ $("pasteBtn").onclick=async()=>{let t="";try{t=await navigator.clipboard.readTex
 $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.accounts)){accounts=j.accounts;normalizeAccounts(accounts);save();render();toast("Backup ke-import: "+accounts.length+" akun")}else toast("File backup nggak valid")}catch(_){toast("File backup nggak valid")}};
  r.readAsText(f)};
+function setTab(t){document.querySelectorAll("section.card").forEach(x=>x.classList.toggle("tab-on",x.dataset.tab===t));document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===t));window.scrollTo(0,0)}
+document.querySelectorAll("#tabbar button[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));setTab("broadcast");
 render();
 </script>
 </body>

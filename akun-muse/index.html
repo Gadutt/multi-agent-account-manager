@@ -234,6 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:24px;lin
  <div class="row" style="margin-top:8px">
   <button class="ghost" id="exportBtn">⬇️ Export backup</button>
   <button class="ghost" id="importBtn">⬆️ Import backup</button>
+  <button class="ghost" id="pasteBtn">📋 Import copas</button>
   <input type="file" id="importFile" accept=".json" class="hidden">
  </div>
  <p class="note">Backup berisi data akun termasuk API key — simpan di tempat aman, jangan dibagi.</p>
@@ -407,6 +408,7 @@ $("exportBtn").onclick=()=>{
  const blob=new Blob([JSON.stringify({accounts},null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="akun-muse-backup.json";a.click()};
 $("importBtn").onclick=()=>$("importFile").click();
+$("pasteBtn").onclick=async()=>{let t="";try{t=await navigator.clipboard.readText()}catch(_){}const imp=s=>{try{const j=JSON.parse(s);const l=Array.isArray(j)?j:j.accounts;if(Array.isArray(l)){normalizeAccounts(l);accounts=l;save();render();toast("Backup ke-import: "+accounts.length+" akun");return true}}catch(_){}return false};if(t&&imp(t))return;const p=prompt("Tempel JSON backup di sini:");if(p&&!imp(p))toast("JSON nggak valid")};
 $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.accounts)){accounts=j.accounts;normalizeAccounts(accounts);save();render();toast("Backup ke-import: "+accounts.length+" akun")}else toast("File backup nggak valid")}catch(_){toast("File backup nggak valid")}};
  r.readAsText(f)};

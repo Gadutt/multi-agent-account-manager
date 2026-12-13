@@ -39,3 +39,38 @@
     }
   });
 })();
+
+/* Broadcast: parent MultiMuse kirim {source:"multimuse-web",type:"mm-type",id,text}
+   ke iframe ini -> ketik ke kotak chat Muse + Enter, balas mm-typed. */
+(function () {
+  if (window.top === window) return;
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (!d || d.source !== "multimuse-web" || d.type !== "mm-type") return;
+    const reply = (ok, err) => { try { window.parent.postMessage({ source: "multimuse-ext", type: "mm-typed", id: d.id, ok, err: err || "" }, "*"); } catch (e) {} };
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries++;
+      const el = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]');
+      if (!el) { if (tries > 60) { clearInterval(iv); reply(false, "kotak chat nggak ketemu (belum login?)"); } return; }
+      clearInterval(iv);
+      try {
+        el.focus();
+        if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+          const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(proto, "value").set.call(el, d.text);
+        } else {
+          document.execCommand("selectAll", false, null);
+          document.execCommand("insertText", false, d.text);
+        }
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: d.text }));
+        setTimeout(() => {
+          const btn = [...document.querySelectorAll('button')].find(b => /kirim|send/i.test(b.getAttribute("aria-label") || b.textContent || "") && !b.disabled);
+          if (btn) btn.click();
+          else ["keydown", "keypress", "keyup"].forEach(t => el.dispatchEvent(new KeyboardEvent(t, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })));
+          setTimeout(() => reply(true), 800);
+        }, 600);
+      } catch (e) { reply(false, String(e)); }
+    }, 500);
+  });
+})();

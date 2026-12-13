@@ -1,13 +1,17 @@
-/* MultiMuse Companion v1.5.0 — background.
+/* MultiMuse Companion v1.6.0 — background.
    v1.5: session swap beneran. Login akun lain WAJIB bersihin cookie lama
-   dulu (mm-clear-cookies) + verifikasi sisa 0 sebelum tab login dibuka,
-   kalau nggak muse.ai auto-masuk akun sebelumnya dan sesi akun lama
-   kesimpen ke slot akun baru. Buka akun tersimpan juga clear dulu +
-   clear site data (localStorage/IndexedDB/cache) biar sisa akun
-   sebelumnya nggak kebawa. Cookie TIDAK dikirim ke mana-mana selain
-   balik ke halaman MultiMuse lu. */
+   dulu + verifikasi sisa 0 sebelum tab login dibuka, kalau nggak
+   muse.ai auto-masuk akun sebelumnya dan sesi akun lama kesimpen ke
+   slot akun baru.
+   v1.6: login nggak macet lagi di about:blank. Dulu halaman web buka
+   tab kosong lalu nunggu clear selesai — tapi halaman itu jadi
+   background di HP, timer/promise-nya ketahan, tab kosong nggak pernah
+   lanjut; clear-nya juga sequential ratusan cookie, lambat. Sekarang:
+   clear PARALEL + deadline keras, dan extension SENDIRI yang buka tab
+   muse.ai sesudah clear (mm-login-tab), apa pun hasil clear-nya.
+   Cookie TIDAK dikirim ke mana-mana selain balik ke halaman MultiMuse. */
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const DOMAINS = ["muse.ai", "meta.com", "facebook.com", "instagram.com"];
 const TOP = "https://gadutt.github.io";
 const ORIGINS = [
@@ -15,13 +19,17 @@ const ORIGINS = [
   "https://www.facebook.com", "https://www.instagram.com"
 ];
 
+function withTimeout(p, ms, fallback) {
+  return Promise.race([p, new Promise(res => setTimeout(() => res(fallback), ms))]);
+}
+
 async function getAllRaw() {
-  const all = [];
+  const jobs = [];
   for (const domain of DOMAINS) {
-    try { all.push(...await chrome.cookies.getAll({ domain })); } catch (e) {}
-    try { all.push(...await chrome.cookies.getAll({ domain, partitionKey: {} })); } catch (e) {}
+    jobs.push(chrome.cookies.getAll({ domain }).catch(() => []));
+    jobs.push(chrome.cookies.getAll({ domain, partitionKey: {} }).catch(() => []));
   }
-  return all;
+  return (await Promise.all(jobs)).flat();
 }
 
 async function getCookies() {
@@ -51,29 +59,36 @@ function counts(cookies) {
 }
 
 /* Hapus SEMUA cookie muse/meta/fb/ig: unpartitioned + partitioned,
-   semua path/subdomain/store. Ulangi sampai beneran kosong, laporkan sisa. */
-async function clearCookies() {
+   semua path/subdomain/store. PARALEL (dulu sequential ratusan remove
+   = belasan detik di HP) + deadline keras: lewat deadline, berhenti
+   dan laporkan timedOut — pemanggil tetap lanjut, nggak macet. */
+async function clearCookies(deadlineMs = 8000) {
+  const t0 = Date.now();
   let removed = 0;
   for (let pass = 0; pass < 3; pass++) {
-    const cur = await getAllRaw();
+    if (Date.now() - t0 > deadlineMs) return { removed, remaining: null, timedOut: true };
+    const cur = await withTimeout(getAllRaw(), Math.max(500, deadlineMs - (Date.now() - t0)), null);
+    if (cur === null) return { removed, remaining: null, timedOut: true };
     if (!cur.length) break;
+    const seen = new Set(), tasks = [];
     for (const c of cur) {
+      const key = [c.name, c.domain, c.path, c.storeId || ""].join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
       const host = String(c.domain || "").replace(/^\./, "");
-      const hosts = [...new Set([host, "www." + host])];
-      for (const h of hosts) {
-        for (const pk of [undefined, { topLevelSite: TOP }]) {
-          try {
-            const d = { url: "https://" + h + (c.path || "/"), name: c.name };
-            if (pk) d.partitionKey = pk;
-            if (c.storeId) d.storeId = c.storeId;
-            const r = await chrome.cookies.remove(d);
-            if (r) removed++;
-          } catch (e) {}
-        }
+      for (const pk of [undefined, { topLevelSite: TOP }]) {
+        const d = { url: "https://" + host + (c.path || "/"), name: c.name };
+        if (pk) d.partitionKey = pk;
+        if (c.storeId) d.storeId = c.storeId;
+        tasks.push(chrome.cookies.remove(d).then(r => { if (r) removed++; }).catch(() => {}));
       }
     }
+    const done = await withTimeout(Promise.all(tasks).then(() => true),
+      Math.max(500, deadlineMs - (Date.now() - t0)), false);
+    if (!done) return { removed, remaining: null, timedOut: true };
   }
-  const left = await getCookies();
+  const left = await withTimeout(getCookies(), 2000, null);
+  if (left === null) return { removed, remaining: null, timedOut: true };
   return { removed, remaining: left.length, remainingCounts: counts(left) };
 }
 
@@ -98,7 +113,7 @@ async function setCookies(cookies) {
   const sd = await clearSiteData();
   let ok = 0, fail = 0, partOk = 0;
   const failNames = [];
-  for (const c of cookies || []) {
+  await Promise.all((cookies || []).map(async c => {
     const host = String(c.domain || "muse.ai").replace(/^\./, "");
     const isHostPrefix = /^__Host-/i.test(c.name);
     const details = {
@@ -115,7 +130,7 @@ async function setCookies(cookies) {
       const r = await chrome.cookies.set({ ...details, partitionKey: { topLevelSite: TOP } });
       if (r) partOk++;
     } catch (e) {}
-  }
+  }));
   return { ok, fail, partOk, failNames: failNames.slice(0, 8), counts: counts(cookies), cleared, ...sd };
 }
 
@@ -153,14 +168,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           });
         } catch (e) {}
         sendResponse({ ok: true, version: VERSION, ...(await setCookies(msg.cookies)) });
-      } else if (msg.type === "mm-clear-cookies") {
+      } else if (msg.type === "mm-clear-cookies" || msg.type === "mm-login-tab") {
         // Sebelum login akun baru: buang pending + cookie + site data lama,
         // set flag sekali-pakai biar tab muse.ai bersihin LS-nya sendiri.
         try { await chrome.storage.local.remove("mmPendingLS"); } catch (e) {}
         try { await chrome.storage.local.set({ mmClearOnce: { ts: Date.now(), accountId: msg.accountId || "" } }); } catch (e) {}
-        const cleared = await clearCookies();
-        const sd = await clearSiteData();
-        sendResponse({ ok: true, version: VERSION, ...cleared, ...sd });
+        const cleared = await clearCookies(8000);
+        const sd = await withTimeout(clearSiteData(), 4500, { siteData: "timeout" });
+        if (msg.type === "mm-login-tab") {
+          // Extension yang buka tab login — halaman web jadi background
+          // di HP, timer-nya ketahan, tab kosongnya macet (bug v1.5).
+          // Tab dibuka APA PUN hasil clear; kalau sisa cookie masih ada,
+          // guard sesi-duplikat di web yang nolak simpan ke slot salah.
+          let tabOpened = false, tabError = "";
+          try { await chrome.tabs.create({ url: "https://muse.ai/", active: true }); tabOpened = true; }
+          catch (e) { tabError = String(e && e.message || e); }
+          sendResponse({ ok: tabOpened, version: VERSION, tabOpened, tabError, ...cleared, ...sd });
+        } else {
+          sendResponse({ ok: true, version: VERSION, ...cleared, ...sd });
+        }
       } else if (msg.type === "mm-clear-done") {
         try { await chrome.storage.local.remove("mmClearOnce"); } catch (e) {}
         sendResponse({ ok: true, version: VERSION });

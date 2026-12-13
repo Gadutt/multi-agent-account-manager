@@ -27,6 +27,10 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
 .msg .from{font-weight:800}.msg .subj{font-weight:600}.msg small{color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:26px 10px}
 #reader{display:none}#readerBody{white-space:pre-wrap;word-break:break-word;background:#fff;border:1.5px solid #111;border-radius:14px;padding:14px;max-height:55vh;overflow:auto;line-height:1.55;font-size:15px}#codeBox{display:none;background:var(--lime);border:2px solid #111;border-radius:16px;box-shadow:0 3px 0 #111;padding:14px;margin-bottom:12px;text-align:center}#codeBox small{font-weight:800;letter-spacing:.08em;text-transform:uppercase}#codeVal{font-family:'Bricolage Grotesque',sans-serif;font-size:44px;font-weight:800;letter-spacing:.18em;line-height:1.1;margin:4px 0 8px}
+#linkBox{display:none;margin-bottom:12px}#linkBox small{font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.linkBtn{display:flex;align-items:center;gap:10px;background:var(--violet);color:#fff;text-decoration:none;font-weight:800;border:2px solid #111;border-radius:14px;box-shadow:0 3px 0 #111;padding:13px 15px;margin-top:8px;word-break:break-word}
+.linkBtn:active{transform:translateY(2px);box-shadow:none}.linkBtn .u{display:block;font-size:12px;font-weight:600;opacity:.85;word-break:break-all}
+#readerBody a{color:var(--violet-deep);font-weight:700;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;transition:.25s;z-index:9;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%)}
 .note{font-size:12.5px;color:var(--muted)}
@@ -59,7 +63,7 @@ input{font:inherit;width:100%;border:1.5px solid #111;border-radius:12px;padding
 
   <div class="card" id="reader">
    <div class="row"><h2 class="grow" id="rSubj"></h2><button id="closeReader">✕ Tutup</button></div>
-   <p class="note" id="rMeta"></p><div id="codeBox"><small>Kode login</small><div id="codeVal"></div><button class="primary" id="copyCode">📋 Salin kode</button></div><div id="readerBody"></div>
+   <p class="note" id="rMeta"></p><div id="codeBox"><small>Kode login</small><div id="codeVal"></div><button class="primary" id="copyCode">📋 Salin kode</button></div><div id="linkBox"><small>🔗 Link di email ini — ketuk buat buka</small><div id="linkList"></div></div><div id="readerBody"></div>
   </div>
 
   <p class="note">Catatan jujur: @sharklasers.com di provider cuma disimpan ±1 jam (buka web ini biar ke-cache). @gearvault.fun disimpan 30 hari di server sendiri. Salinan yang sudah masuk tetap tersimpan di browser ini. Jangan pakai buat akun penting.</p>
@@ -101,6 +105,36 @@ function findCode(subject,body){
  if(m)return m[1];
  m=(subject||"").match(/\b(\d{4,8})\b/);if(m)return m[1];
  m=(body||"").match(/^\s*(\d{6})\s*$/m);return m?m[1]:"";
+}
+function extractLinks(raw){
+ const out=[],seen=new Set();
+ const push=(href,label)=>{
+  href=String(href||"").trim().replace(/&amp;/gi,"&").replace(/&#0*38;?/g,"&");
+  if(!/^https?:\/\//i.test(href))return;
+  href=href.replace(/[)\].,;]+$/,"");
+  let host="";try{host=new URL(href).hostname}catch(e){return}
+  label=cleanMail(label||"").replace(/\s+/g," ").trim();
+  if(!label||/^https?:\/\//i.test(label)||label.length>80)label=host;
+  if(seen.has(href)){const ex=out.find(x=>x.href===href);if(ex&&ex.label===host&&label!==host)ex.label=label;return}
+  seen.add(href);out.push({href,label,host});
+ };
+ try{
+  const doc=new DOMParser().parseFromString(String(raw||""),"text/html");
+  doc.querySelectorAll("a[href]").forEach(a=>push(a.getAttribute("href"),a.textContent));
+ }catch(e){}
+ // URL polos di teks (email text/plain, atau href yang lolos)
+ String(raw||"").replace(/&amp;/gi,"&").match(/https?:\/\/[^\s<>"']+/gi)?.forEach(u=>push(u,""));
+ const rank=l=>/login|masuk|verif|confirm|konfirmasi|aktivasi|activate|reset|kata sandi|password|buka|klik/i.test(l.label+" "+l.href)?0:1;
+ return out.sort((a,b)=>rank(a)-rank(b)).slice(0,12);
+}
+function renderLinks(links){
+ const box=$("linkBox");
+ if(!links||!links.length){box.style.display="none";$("linkList").innerHTML="";return}
+ box.style.display="block";
+ $("linkList").innerHTML=links.map(l=>`<a class="linkBtn" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"><span>🔗</span><span>${esc(l.label)}<span class="u">${esc(l.host)}</span></span></a>`).join("");
+}
+function linkify(text){
+ return esc(text).replace(/https?:\/\/[^\s<]+/g,u=>{const clean=u.replace(/[)\].,;]+$/,"");return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`+u.slice(clean.length)});
 }
 function save(){localStorage.setItem(K,JSON.stringify(state))}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
@@ -172,16 +206,16 @@ function renderInbox(){
 }
 window.openMsg=async id=>{
  const a=active();let m=(state.cache[a.address]||[]).find(x=>x.id===id);if(!m)return;
- if(!m.text||/&nbsp;|\{font|&#0*64;/.test(m.text)){try{
-   if(a.type==="gearvault"){const full=await (await fetch(GV+"/api/read?address="+encodeURIComponent(a.address)+"&id="+encodeURIComponent(id))).json();m.text=cleanMail(full.html||full.text||"")||cleanMail(full.text||"")}
-   else{const full=await gm({f:"fetch_email",email_id:id,sid_token:a.sid});m.text=cleanMail(full.mail_body||"")}
-  }catch(e){if(!m.text)m.text=m.intro||"(gagal ambil isi)"}}
- m.text=cleanMail(m.text);m.seen=true;save();
+ if(!m.text||!Array.isArray(m.links)||/&nbsp;|\{font|&#0*64;/.test(m.text)){try{
+   if(a.type==="gearvault"){const full=await (await fetch(GV+"/api/read?address="+encodeURIComponent(a.address)+"&id="+encodeURIComponent(id))).json();const raw=(full.html||"")+"\n"+(full.text||"");m.links=extractLinks(raw);m.text=cleanMail(full.html||full.text||"")||cleanMail(full.text||"")}
+   else{const full=await gm({f:"fetch_email",email_id:id,sid_token:a.sid});m.links=extractLinks(full.mail_body||"");m.text=cleanMail(full.mail_body||"")}
+  }catch(e){if(!m.text)m.text=m.intro||"(gagal ambil isi)";if(!Array.isArray(m.links))m.links=extractLinks(m.text)}}
+ m.text=cleanMail(m.text);if(!Array.isArray(m.links))m.links=extractLinks(m.text);m.seen=true;save();
  $("rSubj").textContent=cleanMail(m.subject)||m.subject;$("rMeta").textContent="Dari: "+m.from+" · "+new Date(m.ts).toLocaleString("id-ID");
  const code=findCode(m.subject,m.text);
  $("codeBox").style.display=code?"block":"none";$("codeVal").textContent=code;
  $("copyCode").onclick=async()=>{await navigator.clipboard.writeText(code);toast("Kode ke-copy: "+code)};
- $("readerBody").textContent=m.text;$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();
+ renderLinks(m.links);$("readerBody").innerHTML=linkify(m.text);$("reader").style.display="block";$("reader").scrollIntoView({behavior:"smooth"});renderInbox();
 };
 $("create").onclick=create;$("refresh").onclick=refresh;$("search").oninput=renderInbox;
 $("closeReader").onclick=()=>$("reader").style.display="none";

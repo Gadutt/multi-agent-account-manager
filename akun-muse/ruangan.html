@@ -30,21 +30,24 @@ body{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased
 .wrap{max-width:860px;margin:0 auto;height:calc(100dvh - clamp(20px,6vw,64px));
  display:flex;flex-direction:column;background:var(--frame);border-radius:var(--radius-xl);
  padding:0 10px 10px;box-shadow:0 30px 60px -30px rgba(40,30,120,.45)}
-header{display:flex;align-items:center;gap:14px;padding:16px 14px;color:#fff}
-.back{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;
- background:#2a2a2a;color:#fff;text-decoration:none;font-size:19px;font-weight:800;
- border:var(--border-soft);transition:background .15s,transform .1s}
-.back:hover{background:var(--violet-deep);transform:translateX(-2px)}
-.head-meta{flex:1;min-width:0}
-.logo{font-family:var(--head);font-weight:800;font-size:15px;letter-spacing:-.04em;line-height:1;color:#bdbdbd}
+header{display:flex;align-items:center;gap:18px;padding:18px 20px 16px;color:#fff}
+.logo{flex:none;font-family:var(--head);font-weight:800;font-size:30px;letter-spacing:-.05em;line-height:1;color:#fff;text-decoration:none}
 .logo span{color:var(--lime)}
-header h1{font-family:var(--head);margin:3px 0 2px;font-size:clamp(20px,4vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
-header small{display:block;color:#bdbdbd;font-size:12.5px;line-height:1.45}
-.live{flex:none;display:inline-flex;align-items:center;gap:7px;background:#2a2a2a;color:#fff;
- border-radius:var(--radius-pill);padding:8px 14px;font-size:12px;font-weight:700}
-.live i{width:9px;height:9px;border-radius:50%;background:var(--lime);border:var(--border-soft);
- animation:pulse 1.8s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.topnav{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;min-width:0}
+.topnav a{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:var(--radius-pill);
+ color:#a8a8a8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
+.topnav a svg{width:19px;height:19px;flex:none}
+.topnav a:hover{color:#fff;background:#222;transform:translateY(-1px)}
+.topnav a.on{background:#2b2b2b;color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #3a3a3a}
+.profile{flex:none;display:flex;align-items:center;gap:12px;min-width:0}
+.avatar{position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;
+ background:linear-gradient(135deg,var(--pink),#ff7a59 55%,var(--yellow));color:#fff;
+ font-family:var(--head);font-size:20px;font-weight:800;border:2px solid #333}
+.avatar i{position:absolute;right:-1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:var(--lime);border:2px solid var(--frame);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.profile-meta{line-height:1.25;min-width:0}
+.profile-meta b{display:block;font-family:var(--head);font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.profile-meta small{display:block;color:#9a9a9a;font-size:12.5px;white-space:nowrap}
 /* ===== Panel grup ===== */
 .panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);
  border-radius:var(--radius-lg);overflow:hidden}
@@ -103,9 +106,14 @@ footer button:active{transform:translateY(2px);box-shadow:0 0 0 var(--line)}
 @media(max-width:640px){
  body{padding:0}
  .wrap{height:100dvh;border-radius:0;padding:0;box-shadow:none}
- header{padding:13px 14px;gap:11px}
- header small{display:none}
- .live{padding:7px 11px}
+ header{padding:14px 12px 12px;gap:8px}
+ .logo{font-size:24px}
+ .topnav{gap:2px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+ .topnav::-webkit-scrollbar{display:none}
+ .topnav a{padding:9px 11px;font-size:13px;gap:6px}
+ .topnav a svg{width:16px;height:16px}
+ .profile-meta{display:none}
+ .avatar{width:40px;height:40px;font-size:17px}
  .panel{border-radius:var(--radius-lg) var(--radius-lg) 0 0}
  .checks-wrap{padding:11px 13px;gap:8px}
  #checks label{padding:8px 13px;font-size:13.5px}
@@ -130,13 +138,16 @@ footer button{max-width:40%;white-space:normal;overflow-wrap:anywhere}
 <body>
 <div class="wrap">
  <header>
-  <a class="back" href="./" aria-label="Kembali">←</a>
-  <div class="head-meta">
-   <div class="logo">muse<span>.</span></div>
-   <h1>🛋️ Ruangan Muse</h1>
-   <small>Grup chat bareng semua Muse — kayak WhatsApp, tapi isinya AI</small>
+  <a class="logo" href="./" aria-label="Akun Muse">muse<span>.</span></a>
+  <nav class="topnav" aria-label="Kategori">
+   <a class="on" href="ruangan.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Ruangan</a>
+   <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Akun</a>
+   <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-7-4 16-5-6-6 3 1-5z"/></svg>Broadcast</a>
+  </nav>
+  <div class="profile">
+   <div class="avatar">G<i></i></div>
+   <div class="profile-meta"><b>Hi, Gada!</b><small>Ruangan Muse</small></div>
   </div>
-  <span class="live"><i></i>Grup</span>
  </header>
  <div class="panel">
   <div class="checks-wrap">

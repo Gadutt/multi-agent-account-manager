@@ -54,7 +54,7 @@ async function setCookies(cookies) {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
-      if (msg.type === "mm-ping") sendResponse({ ok: true, ext: "multimuse", version: "1.0.0" });
+      if (msg.type === "mm-ping") sendResponse({ ok: true, ext: "multimuse", version: "1.1.0" });
       else if (msg.type === "mm-get-cookies") sendResponse({ ok: true, cookies: await getCookies() });
       else if (msg.type === "mm-set-cookies") sendResponse({ ok: true, ...(await setCookies(msg.cookies)) });
       else if (msg.type === "mm-clear-cookies") { await clearCookies(); sendResponse({ ok: true }); }
